@@ -1,0 +1,87 @@
+import mongoose from 'mongoose';
+
+const userSchema = new mongoose.Schema(
+  {
+    name: {
+      type: String,
+      required: [true, 'Name is required'],
+      trim: true,
+    },
+    email: {
+      type: String,
+      required: [true, 'Email is required'],
+      unique: true,
+      lowercase: true,
+      trim: true,
+      match: [/^\S+@\S+\.\S+$/, 'Please provide a valid email address'],
+    },
+    passwordHash: {
+      type: String,
+      required: true,
+    },
+    passwordSalt: {
+      type: String,
+      required: true,
+    },
+    role: {
+      type: String,
+      enum: ['student', 'warden', 'admin'],
+      default: 'student',
+    },
+    gender: {
+      type: String,
+      enum: ['male', 'female'],
+      default: 'male',
+    },
+    studentId: {
+      type: String,
+      trim: true,
+      sparse: true,
+    },
+    phone: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    course: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    year: {
+      type: String,
+      trim: true,
+      default: '1st Year',
+    },
+    allocatedRoom: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Room',
+      default: null,
+    },
+    assignedHostel: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Hostel',
+      default: null, // Populated for wardens
+    },
+    status: {
+      type: String,
+      enum: ['Active', 'Suspended', 'Inactive'],
+      default: 'Active',
+    },
+  },
+  {
+    timestamps: true,
+  }
+);
+
+// Method to return safe public user object (strip password fields)
+userSchema.methods.toSafeObject = function () {
+  const obj = this.toObject();
+  delete obj.passwordHash;
+  delete obj.passwordSalt;
+  return obj;
+};
+
+const User = mongoose.model('User', userSchema);
+
+export default User;
