@@ -59,7 +59,6 @@ export const resetPassword = (token, newPassword) =>
 export const getMe = () => api.get('/auth/me');
 export const updateProfile = (profileData) => api.patch('/auth/profile', profileData);
 export const changePassword = (data) => api.post('/auth/change-password', data);
-export const getStudents = (params) => api.get('/auth/students', { params });
 
 // ===== Admin Student Management & Verification =====
 export const getAdminStudents = (params) => api.get('/admin/students', { params });

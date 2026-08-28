@@ -308,8 +308,20 @@ export const changePassword = async (req, res, next) => {
       return res.status(404).json(ApiResponse.error('User not found', null));
     }
 
-    // If currentPassword provided, verify current password
-    if (currentPassword) {
+    // If user is NOT in forced temporary-password state, currentPassword is required and must match
+    if (!user.mustChangePassword) {
+      if (!currentPassword) {
+        return res
+          .status(400)
+          .json(ApiResponse.error('Current password is required to update your account password', null));
+      }
+
+      const isMatch = comparePassword(currentPassword, user.passwordHash, user.passwordSalt);
+      if (!isMatch) {
+        return res.status(400).json(ApiResponse.error('Current password is incorrect', null));
+      }
+    } else if (currentPassword) {
+      // If user is in mustChangePassword state and supplies a current password, verify it
       const isMatch = comparePassword(currentPassword, user.passwordHash, user.passwordSalt);
       if (!isMatch) {
         return res.status(400).json(ApiResponse.error('Current password is incorrect', null));
@@ -385,60 +397,6 @@ export const updateProfile = async (req, res, next) => {
     return res.status(200).json(
       ApiResponse.success('Profile updated successfully', {
         user: user.toSafeObject(),
-      })
-    );
-  } catch (error) {
-    next(error);
-  }
-};
-
-/**
- * @desc    Get all students (Admin only — backwards compatibility)
- * @route   GET /api/auth/students
- * @access  Private (Admin)
- */
-export const getStudents = async (req, res, next) => {
-  try {
-    const { search, course, year, gender, status } = req.query;
-
-    const query = { role: 'student' };
-
-    if (status && status !== 'all') {
-      query.status = status;
-    }
-
-    if (gender && ['male', 'female'].includes(gender)) {
-      query.gender = gender;
-    }
-
-    if (search) {
-      query.$or = [
-        { name: { $regex: search, $options: 'i' } },
-        { email: { $regex: search, $options: 'i' } },
-        { studentId: { $regex: search, $options: 'i' } },
-      ];
-    }
-
-    if (course) {
-      query.course = { $regex: course, $options: 'i' };
-    }
-
-    if (year) {
-      query.year = year;
-    }
-
-    const students = await User.find(query)
-      .select('-passwordHash -passwordSalt')
-      .populate({
-        path: 'allocatedRoom',
-        populate: { path: 'hostel', select: 'name code gender type' },
-      })
-      .sort({ createdAt: -1 });
-
-    return res.status(200).json(
-      ApiResponse.success('Students retrieved successfully', {
-        count: students.length,
-        students,
       })
     );
   } catch (error) {

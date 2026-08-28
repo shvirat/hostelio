@@ -10,6 +10,7 @@ import {
   Sparkles,
   BedDouble,
   Clock,
+  AlertCircle,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import Card from '../../components/ui/Card.jsx';
@@ -66,6 +67,24 @@ const StudentDashboard = () => {
 
   return (
     <div className="space-y-8 w-full">
+      {/* Account Verification Pending Banner */}
+      {user?.status === 'pending' && (
+        <div className="p-4 sm:p-5 bg-amber-50/90 border border-amber-200/90 rounded-3xl flex items-start gap-3.5 text-xs text-amber-900 shadow-2xs">
+          <div className="w-8 h-8 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0 mt-0.5">
+            <AlertCircle className="w-4 h-4" />
+          </div>
+          <div className="space-y-1">
+            <div className="flex items-center gap-2">
+              <span className="font-extrabold text-amber-950 text-xs">Account Verification in Progress</span>
+              <Badge variant="warning">Pending Admin Review</Badge>
+            </div>
+            <p className="text-amber-800 leading-relaxed">
+              Your student profile registration is currently awaiting verification by the college administration. You can explore residential blocks and campus rules in the meantime. Room allocation requests will be automatically unlocked once your profile is verified.
+            </p>
+          </div>
+        </div>
+      )}
+
       {/* Welcome Banner */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-gradient-to-r from-indigo-900 via-indigo-800 to-indigo-900 text-white p-6 sm:p-8 rounded-3xl shadow-md relative overflow-hidden">
         <div className="space-y-2 z-10">

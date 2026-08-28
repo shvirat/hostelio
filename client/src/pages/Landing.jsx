@@ -153,18 +153,6 @@ const Landing = () => {
     });
   }, [hostels, selectedGenderTab]);
 
-  const totalBeds = useMemo(() => {
-    return hostels.reduce((acc, h) => acc + (h.totalCapacity || 0), 0);
-  }, [hostels]);
-
-  const totalOccupied = useMemo(() => {
-    return hostels.reduce((acc, h) => acc + (h.occupiedBeds || 0), 0);
-  }, [hostels]);
-
-  const totalVacant = useMemo(() => {
-    return Math.max(0, totalBeds - totalOccupied);
-  }, [totalBeds, totalOccupied]);
-
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col w-full overflow-x-hidden font-sans">
       <Navbar />

@@ -7,9 +7,8 @@ import {
   getMe,
   updateProfile,
   changePassword,
-  getStudents,
 } from '../controllers/authController.js';
-import { protect, authorize } from '../middleware/auth.js';
+import { protect } from '../middleware/auth.js';
 import { createRateLimiter } from '../middleware/rateLimiter.js';
 
 const router = Router();
@@ -26,8 +25,5 @@ router.post('/reset-password/:token', authRateLimiter, resetPassword);
 router.get('/me', protect, getMe);
 router.patch('/profile', protect, updateProfile);
 router.post('/change-password', protect, changePassword);
-
-// Admin-only routes
-router.get('/students', protect, authorize('admin'), getStudents);
 
 export default router;

@@ -66,7 +66,6 @@ const AdminHostels = () => {
     code: '',
     gender: 'male',
     allowedYears: [1, 2, 3, 4],
-    floorRules: [],
     location: 'Main Campus',
     description: '',
     status: 'Active',
@@ -109,7 +108,6 @@ const AdminHostels = () => {
       code: '',
       gender: 'male',
       allowedYears: [1, 2, 3, 4],
-      floorRules: [],
       location: 'Main Campus',
       description: '',
       status: 'Active',
@@ -126,7 +124,6 @@ const AdminHostels = () => {
       code: hostel.code || '',
       gender: hostel.gender || (hostel.type === 'Girls' ? 'female' : 'male'),
       allowedYears: hostel.allowedYears && hostel.allowedYears.length > 0 ? hostel.allowedYears : [1, 2, 3, 4],
-      floorRules: Array.isArray(hostel.floorRules) ? hostel.floorRules : [],
       location: hostel.location || 'Main Campus',
       description: hostel.description || '',
       status: hostel.status || 'Active',
@@ -159,27 +156,7 @@ const AdminHostels = () => {
     setFormData({
       ...formData,
       allowedYears: updated,
-      floorRules: (formData.floorRules || []).map((r) => ({
-        ...r,
-        allowedYears: r.allowedYears.filter((y) => updated.includes(y)),
-      })),
     });
-  };
-
-  const updateFloorRule = (floorNum, customYears) => {
-    const existing = formData.floorRules || [];
-    const index = existing.findIndex((r) => r.floor === floorNum);
-
-    let updated;
-    if (!customYears || customYears.length === 0) {
-      updated = existing.filter((r) => r.floor !== floorNum);
-    } else if (index >= 0) {
-      updated = existing.map((r) => (r.floor === floorNum ? { floor: floorNum, allowedYears: customYears } : r));
-    } else {
-      updated = [...existing, { floor: floorNum, allowedYears: customYears }];
-    }
-
-    setFormData({ ...formData, floorRules: updated });
   };
 
   const handleFormSubmit = async (e) => {
@@ -192,7 +169,6 @@ const AdminHostels = () => {
       code: formData.code,
       gender: formData.gender,
       allowedYears: formData.allowedYears,
-      floorRules: formData.floorRules,
       type: formData.gender === 'female' ? 'Girls' : 'Boys',
       location: formData.location,
       description: formData.description,
@@ -371,11 +347,6 @@ const AdminHostels = () => {
                             {formatYearsLabel(hostel.allowedYears)}
                           </span>
                         </div>
-                        {hostel.floorRules?.length > 0 && (
-                          <p className="text-[10px] text-slate-400 mt-0.5">
-                            {hostel.floorRules.length} floor-specific rule(s)
-                          </p>
-                        )}
                       </td>
 
                       <td className="py-4 px-4">
@@ -560,82 +531,6 @@ const AdminHostels = () => {
                         />
                         <span className="font-bold text-xs">{y.label}</span>
                       </label>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* OPTIONAL FLOOR-SPECIFIC ELIGIBILITY RULES */}
-              <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-3">
-                <div className="flex items-center justify-between">
-                  <h4 className="font-bold text-slate-900 text-xs flex items-center gap-1.5">
-                    <Layers className="w-3.5 h-3.5 text-indigo-600" />
-                    <span>Optional Floor-Specific Rules</span>
-                  </h4>
-                  <span className="text-[10px] text-slate-400">Defaults to Hostel Eligibility</span>
-                </div>
-                <p className="text-[11px] text-slate-500">
-                  Floors inherit hostel eligibility by default. Optionally restrict specific floors to single batches.
-                </p>
-
-                <div className="space-y-2">
-                  {[1, 2, 3, 4].map((fl) => {
-                    const rule = formData.floorRules?.find((r) => r.floor === fl);
-                    const isCustom = !!(rule && rule.allowedYears && rule.allowedYears.length > 0);
-
-                    return (
-                      <div
-                        key={fl}
-                        className="p-2.5 bg-white rounded-xl border border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
-                      >
-                        <div className="flex items-center gap-2">
-                          <span className="w-5 h-5 rounded-md bg-slate-100 text-slate-700 font-bold flex items-center justify-center text-[10px]">
-                            {fl}
-                          </span>
-                          <span className="font-bold text-slate-800">Floor {fl}</span>
-                        </div>
-
-                        <div className="flex items-center gap-2">
-                          <select
-                            value={isCustom ? 'custom' : 'inherit'}
-                            onChange={(e) => {
-                              if (e.target.value === 'inherit') {
-                                updateFloorRule(fl, null);
-                              } else {
-                                updateFloorRule(fl, [formData.allowedYears?.[0] || 1]);
-                              }
-                            }}
-                            className="h-8 px-2 bg-slate-50 border border-slate-200 rounded-lg text-[11px] font-medium text-slate-700"
-                          >
-                            <option value="inherit">Same as Hostel</option>
-                            <option value="custom">Custom Year Restriction</option>
-                          </select>
-
-                          {isCustom && (
-                            <div className="flex items-center gap-1">
-                              {formData.allowedYears?.map((y) => {
-                                const selected = rule?.allowedYears?.includes(y);
-                                return (
-                                  <button
-                                    type="button"
-                                    key={y}
-                                    onClick={() => {
-                                      const cur = rule?.allowedYears || [];
-                                      const next = cur.includes(y) ? cur.filter((x) => x !== y) : [...cur, y];
-                                      updateFloorRule(fl, next.length > 0 ? next : [y]);
-                                    }}
-                                    className={`px-2 py-1 rounded-md text-[10px] font-bold cursor-pointer transition-all ${
-                                      selected ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-600'
-                                    }`}
-                                  >
-                                    {y}Y
-                                  </button>
-                                );
-                              })}
-                            </div>
-                          )}
-                        </div>
-                      </div>
                     );
                   })}
                 </div>

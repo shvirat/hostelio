@@ -24,12 +24,6 @@ const hostelSchema = new mongoose.Schema(
       type: [Number],
       default: [1, 2, 3, 4],
     },
-    floorRules: [
-      {
-        floor: { type: Number, required: true },
-        allowedYears: { type: [Number], default: [] },
-      },
-    ],
     type: {
       type: String,
       enum: ['Boys', 'Girls', 'Co-ed'],
@@ -80,20 +74,6 @@ const hostelSchema = new mongoose.Schema(
 hostelSchema.virtual('availableBeds').get(function () {
   return Math.max(0, (this.totalCapacity || 0) - (this.occupiedBeds || 0));
 });
-
-// Helper method to compute effective allowed academic years for a floor
-hostelSchema.methods.getEffectiveFloorYears = function (floorNumber) {
-  const flNum = Number(floorNumber);
-  const rule = this.floorRules?.find((r) => r.floor === flNum);
-  const hostelYears = this.allowedYears && this.allowedYears.length > 0 ? this.allowedYears : [1, 2, 3, 4];
-
-  if (rule && Array.isArray(rule.allowedYears) && rule.allowedYears.length > 0) {
-    // Cannot expand beyond hostel's allowed years
-    const intersection = rule.allowedYears.filter((y) => hostelYears.includes(y));
-    return intersection.length > 0 ? intersection : hostelYears;
-  }
-  return hostelYears;
-};
 
 const Hostel = mongoose.model('Hostel', hostelSchema);
 

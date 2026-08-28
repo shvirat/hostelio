@@ -85,18 +85,9 @@ export const getRooms = async (req, res, next) => {
       .populate('hostel')
       .sort({ floor: 1, roomNumber: 1 });
 
-    // For students: Filter floors by floor rules and annotate same-year occupancy
+    // For students: Annotate same-year occupancy compatibility
     if (req.user && req.user.role === 'student' && studentAcademicYear) {
-      // 1. Filter out rooms whose floor does not allow student's academic year
-      rooms = rooms.filter((r) => {
-        if (!r.hostel) return false;
-        const effectiveYears = typeof r.hostel.getEffectiveFloorYears === 'function'
-          ? r.hostel.getEffectiveFloorYears(r.floor)
-          : (r.hostel.allowedYears || [1, 2, 3, 4]);
-        return effectiveYears.includes(studentAcademicYear);
-      });
-
-      // 2. Check same-year occupancy compatibility for each room
+      // Check same-year occupancy compatibility for each room
       const roomIdsWithOccupants = rooms.filter((r) => (r.occupied || 0) > 0).map((r) => r._id);
       const allocatedOccupants = await User.find({
         allocatedRoom: { $in: roomIdsWithOccupants },
@@ -182,20 +173,6 @@ export const getRoomById = async (req, res, next) => {
         return res.status(403).json(
           ApiResponse.error(
             `Access denied: This hostel does not accept ${studentAcademicYear === 1 ? '1st' : studentAcademicYear === 2 ? '2nd' : studentAcademicYear === 3 ? '3rd' : '4th'} Year students.`,
-            null
-          )
-        );
-      }
-
-      // Check floor allowedYears
-      const effectiveFloorYears = typeof room.hostel?.getEffectiveFloorYears === 'function'
-        ? room.hostel.getEffectiveFloorYears(room.floor)
-        : hostelYears;
-
-      if (!effectiveFloorYears.includes(studentAcademicYear)) {
-        return res.status(403).json(
-          ApiResponse.error(
-            `Access denied: Floor ${room.floor} in this hostel is restricted and does not accept ${studentAcademicYear === 1 ? '1st' : studentAcademicYear === 2 ? '2nd' : studentAcademicYear === 3 ? '3rd' : '4th'} Year students.`,
             null
           )
         );
@@ -468,6 +445,31 @@ export const deleteRoom = async (req, res, next) => {
       return res.status(404).json(ApiResponse.error('Room not found', null));
     }
 
+    // Safeguard: Check if room currently has active occupants
+    if ((room.occupied || 0) > 0) {
+      return res
+        .status(400)
+        .json(
+          ApiResponse.error(
+            `Cannot delete Room ${room.roomNumber}: It currently has ${room.occupied} active occupant(s). Please deallocate or relocate all students before deleting this room.`,
+            null
+          )
+        );
+    }
+
+    // Safeguard: Also verify no student user record is assigned to this room
+    const assignedStudentsCount = await User.countDocuments({ allocatedRoom: room._id });
+    if (assignedStudentsCount > 0) {
+      return res
+        .status(400)
+        .json(
+          ApiResponse.error(
+            `Cannot delete Room ${room.roomNumber}: ${assignedStudentsCount} student profile(s) are currently allocated to this room.`,
+            null
+          )
+        );
+    }
+
     const hostelId = room.hostel;
     await room.deleteOne();
 
@@ -497,7 +499,6 @@ export const bulkGenerateRooms = async (req, res, next) => {
       roomType,
       pricePerSemester = 25000,
       facilities,
-      floorAllowedYears,
     } = req.body;
 
     if (!hostelId) {
@@ -551,26 +552,7 @@ export const bulkGenerateRooms = async (req, res, next) => {
       );
     }
 
-    // 3. Update floor eligibility if provided
-    if (Array.isArray(floorAllowedYears) && floorAllowedYears.length > 0) {
-      // Validate floor allowed years are a subset of hostel allowed years
-      const validHostelYears = hostelRecord.allowedYears || [1, 2, 3, 4];
-      const sanitizedFloorYears = floorAllowedYears.filter((y) => validHostelYears.includes(Number(y)));
-
-      const existingRules = hostelRecord.floorRules || [];
-      const ruleIndex = existingRules.findIndex((r) => r.floor === floorNum);
-
-      if (ruleIndex >= 0) {
-        existingRules[ruleIndex].allowedYears = sanitizedFloorYears;
-      } else {
-        existingRules.push({ floor: floorNum, allowedYears: sanitizedFloorYears });
-      }
-
-      hostelRecord.floorRules = existingRules;
-      await hostelRecord.save();
-    }
-
-    // 4. Derive roomType if not explicitly given
+    // 3. Derive roomType if not explicitly given
     const typeMap = { 1: 'Single', 2: 'Double', 3: 'Triple', 4: 'Four-Bed' };
     const finalRoomType = roomType || typeMap[capNum] || `${capNum}-Bed`;
 

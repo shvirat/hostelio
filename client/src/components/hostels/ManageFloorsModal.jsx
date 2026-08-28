@@ -5,11 +5,8 @@ import {
   Plus,
   DoorOpen,
   Users,
-  GraduationCap,
   Sparkles,
   Zap,
-  Edit2,
-  Trash2,
   CheckCircle2,
   AlertCircle,
   X,
@@ -36,7 +33,7 @@ const ManageFloorsModal = ({
 
     const floorMap = {};
 
-    // Collect all floors from existing rooms + floorRules
+    // Collect all floors from existing rooms
     hostelRooms.forEach((r) => {
       const fl = Number(r.floor) || 1;
       if (!floorMap[fl]) {
@@ -52,37 +49,14 @@ const ManageFloorsModal = ({
       floorMap[fl].occupiedBeds += Number(r.occupied) || 0;
     });
 
-    // Also include any floors configured in floorRules that might not yet have rooms
-    (hostel.floorRules || []).forEach((rule) => {
-      const fl = Number(rule.floor);
-      if (!floorMap[fl]) {
-        floorMap[fl] = {
-          floor: fl,
-          rooms: [],
-          totalCapacity: 0,
-          occupiedBeds: 0,
-        };
-      }
-    });
-
     return Object.values(floorMap).sort((a, b) => a.floor - b.floor);
   }, [hostel, rooms]);
 
-  const allowedHostelYears = hostel.allowedYears || [1, 2, 3, 4];
-
-  const getFloorEligibilityLabel = (floorNum) => {
-    const rule = hostel.floorRules?.find((r) => r.floor === floorNum);
-    if (!rule || !rule.allowedYears || rule.allowedYears.length === 0) {
-      return 'Same as Hostel (' + allowedHostelYears.map((y) => `${y === 1 ? '1st' : y === 2 ? '2nd' : y === 3 ? '3rd' : '4th'}Y`).join(', ') + ')';
-    }
-    return rule.allowedYears.map((y) => `${y === 1 ? '1st' : y === 2 ? '2nd' : y === 3 ? '3rd' : '4th'} Year`).join(', ');
-  };
-
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs">
-      <div className="bg-white rounded-3xl max-w-3xl w-full p-6 sm:p-7 shadow-2xl border border-slate-200 space-y-5 max-h-[92vh] overflow-y-auto">
-        {/* Header */}
-        <div className="flex items-center justify-between pb-3.5 border-b border-slate-100">
+      <div className="bg-white rounded-3xl max-w-3xl w-full shadow-2xl border border-slate-200 flex flex-col max-h-[92vh] overflow-hidden">
+        {/* Header (Docked at top) */}
+        <div className="flex items-center justify-between p-6 sm:px-7 pb-4 border-b border-slate-100 shrink-0 bg-white">
           <div className="flex items-center gap-2.5">
             <div className="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center font-bold">
               <Layers className="w-5 h-5" />
@@ -110,7 +84,9 @@ const ManageFloorsModal = ({
           </button>
         </div>
 
-        {/* Action Header */}
+        {/* Scrollable Content */}
+        <div className="p-6 sm:px-7 overflow-y-auto flex-1 space-y-5">
+          {/* Action Header */}
         <div className="flex items-center justify-between p-4 bg-indigo-50/60 rounded-2xl border border-indigo-100 text-xs">
           <div className="space-y-0.5">
             <span className="font-bold text-slate-900">Hostel Capacity Summary:</span>
@@ -183,10 +159,9 @@ const ManageFloorsModal = ({
                             ({fl.rooms.length} Rooms • {fl.totalCapacity} Beds)
                           </span>
                         </div>
-                        <div className="flex items-center gap-1.5 text-[11px] text-slate-500 mt-0.5">
-                          <GraduationCap className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
-                          <span>Eligibility: <strong>{getFloorEligibilityLabel(fl.floor)}</strong></span>
-                        </div>
+                        <p className="text-[11px] text-slate-500 mt-0.5">
+                          {vacant} beds ready for allocation
+                        </p>
                       </div>
                     </div>
 
@@ -250,6 +225,7 @@ const ManageFloorsModal = ({
             })}
           </div>
         )}
+        </div>
       </div>
     </div>
   );

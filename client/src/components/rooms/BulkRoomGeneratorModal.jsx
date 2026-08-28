@@ -19,13 +19,6 @@ import Input from '../ui/Input.jsx';
 import Badge from '../ui/Badge.jsx';
 import { bulkGenerateRooms } from '../../services/api.js';
 
-const ACADEMIC_YEARS = [
-  { value: 1, label: '1st Year' },
-  { value: 2, label: '2nd Year' },
-  { value: 3, label: '3rd Year' },
-  { value: 4, label: '4th Year' },
-];
-
 const BulkRoomGeneratorModal = ({
   isOpen,
   onClose,
@@ -36,8 +29,6 @@ const BulkRoomGeneratorModal = ({
 }) => {
   const [selectedHostelId, setSelectedHostelId] = useState(defaultHostelId || hostels[0]?._id || '');
   const [floor, setFloor] = useState(defaultFloor || 1);
-  const [eligibilityMode, setEligibilityMode] = useState('inherit'); // 'inherit' | 'custom'
-  const [customYears, setCustomYears] = useState([1]);
 
   // Room generation parameters
   const [startRoomNumber, setStartRoomNumber] = useState(defaultFloor ? defaultFloor * 100 + 1 : 101);
@@ -59,7 +50,6 @@ const BulkRoomGeneratorModal = ({
       setStartRoomNumber(fl * 100 + 1);
       setErrorMessage(null);
       setSuccessResult(null);
-      setEligibilityMode('inherit');
     }
   }, [isOpen, defaultHostelId, defaultFloor, hostels]);
 
@@ -67,29 +57,12 @@ const BulkRoomGeneratorModal = ({
     return hostels.find((h) => h._id === selectedHostelId) || hostels[0] || null;
   }, [hostels, selectedHostelId]);
 
-  const allowedHostelYears = useMemo(() => {
-    return activeHostel?.allowedYears && activeHostel.allowedYears.length > 0
-      ? activeHostel.allowedYears
-      : [1, 2, 3, 4];
-  }, [activeHostel]);
-
   // When floor changes, auto-suggest standard starting room number (e.g. Floor 2 -> 201)
   const handleFloorChange = (newFloor) => {
     const num = Math.max(0, Number(newFloor));
     setFloor(num);
     if (num > 0) {
       setStartRoomNumber(num * 100 + 1);
-    }
-  };
-
-  const toggleCustomYear = (year) => {
-    if (customYears.includes(year)) {
-      if (customYears.length === 1) {
-        return; // keep at least 1
-      }
-      setCustomYears(customYears.filter((y) => y !== year));
-    } else {
-      setCustomYears([...customYears, year].sort((a, b) => a - b));
     }
   };
 
@@ -134,7 +107,6 @@ const BulkRoomGeneratorModal = ({
       roomType,
       pricePerSemester: Number(pricePerSemester),
       facilities: ['High-speed Wi-Fi', 'Study Desk & Chair', 'Wardrobe', 'Ceiling Fan'],
-      floorAllowedYears: eligibilityMode === 'custom' ? customYears : null,
     };
 
     try {
@@ -159,9 +131,9 @@ const BulkRoomGeneratorModal = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs">
-      <div className="bg-white rounded-3xl max-w-2xl w-full p-6 sm:p-7 shadow-2xl border border-slate-200 space-y-5 max-h-[92vh] overflow-y-auto">
-        {/* Header */}
-        <div className="flex items-center justify-between pb-3.5 border-b border-slate-100">
+      <div className="bg-white rounded-3xl max-w-2xl w-full shadow-2xl border border-slate-200 flex flex-col max-h-[92vh] overflow-hidden">
+        {/* Header (Docked at top) */}
+        <div className="flex items-center justify-between p-6 sm:px-7 pb-4 border-b border-slate-100 shrink-0 bg-white">
           <div className="flex items-center gap-2.5">
             <div className="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center font-bold">
               <Zap className="w-5 h-5" />
@@ -184,8 +156,10 @@ const BulkRoomGeneratorModal = ({
           </button>
         </div>
 
-        {/* Success Confirmation View */}
-        {successResult ? (
+        {/* Scrollable Body Container */}
+        <div className="p-6 sm:px-7 overflow-y-auto flex-1 space-y-5">
+          {/* Success Confirmation View */}
+          {successResult ? (
           <div className="py-6 text-center space-y-4">
             <div className="w-14 h-14 bg-emerald-50 text-emerald-600 rounded-2xl flex items-center justify-center mx-auto shadow-2xs">
               <CheckCircle2 className="w-8 h-8" />
@@ -263,6 +237,7 @@ const BulkRoomGeneratorModal = ({
                     className="w-full h-10 px-3 bg-white border border-slate-200 rounded-xl text-xs font-medium text-slate-900 focus:border-indigo-600 outline-hidden"
                     required
                   >
+                    <option value="">Select Hostel Block</option>
                     {hostels.map((h) => (
                       <option key={h._id} value={h._id}>
                         {h.name} ({h.code})
@@ -290,83 +265,6 @@ const BulkRoomGeneratorModal = ({
                     ))}
                   </div>
                 </div>
-              </div>
-
-              {/* FLOOR ELIGIBILITY TOGGLE */}
-              <div className="pt-2 border-t border-slate-200/60 space-y-2">
-                <label className="block font-semibold text-slate-700 flex items-center justify-between">
-                  <span>Floor Academic Year Eligibility</span>
-                  <span className="text-[10px] text-slate-400">Inherits Hostel Rules by Default</span>
-                </label>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  <label
-                    className={`flex items-center gap-2 p-2.5 rounded-xl border cursor-pointer transition-all ${
-                      eligibilityMode === 'inherit'
-                        ? 'bg-white border-indigo-600 ring-1 ring-indigo-600 text-slate-900 font-bold'
-                        : 'bg-white/60 border-slate-200 text-slate-600 hover:bg-white'
-                    }`}
-                  >
-                    <input
-                      type="radio"
-                      name="eligibility"
-                      value="inherit"
-                      checked={eligibilityMode === 'inherit'}
-                      onChange={() => setEligibilityMode('inherit')}
-                      className="text-indigo-600"
-                    />
-                    <div>
-                      <p className="text-xs">Same as Hostel</p>
-                      <p className="text-[10px] text-slate-400 font-normal">
-                        Allows {allowedHostelYears.map((y) => `${y === 1 ? '1st' : y === 2 ? '2nd' : y === 3 ? '3rd' : '4th'}Y`).join(', ')}
-                      </p>
-                    </div>
-                  </label>
-
-                  <label
-                    className={`flex items-center gap-2 p-2.5 rounded-xl border cursor-pointer transition-all ${
-                      eligibilityMode === 'custom'
-                        ? 'bg-white border-indigo-600 ring-1 ring-indigo-600 text-slate-900 font-bold'
-                        : 'bg-white/60 border-slate-200 text-slate-600 hover:bg-white'
-                    }`}
-                  >
-                    <input
-                      type="radio"
-                      name="eligibility"
-                      value="custom"
-                      checked={eligibilityMode === 'custom'}
-                      onChange={() => setEligibilityMode('custom')}
-                      className="text-indigo-600"
-                    />
-                    <div>
-                      <p className="text-xs">Custom Restriction</p>
-                      <p className="text-[10px] text-slate-400 font-normal">Restrict floor to specific batches</p>
-                    </div>
-                  </label>
-                </div>
-
-                {eligibilityMode === 'custom' && (
-                  <div className="flex items-center gap-1.5 p-2 bg-white rounded-xl border border-slate-200">
-                    <span className="text-[11px] font-semibold text-slate-500 mr-1">Permit Batches:</span>
-                    {allowedHostelYears.map((y) => {
-                      const isChecked = customYears.includes(y);
-                      return (
-                        <button
-                          type="button"
-                          key={y}
-                          onClick={() => toggleCustomYear(y)}
-                          className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                            isChecked
-                              ? 'bg-indigo-600 text-white'
-                              : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                          }`}
-                        >
-                          {y === 1 ? '1st' : y === 2 ? '2nd' : y === 3 ? '3rd' : '4th'} Year
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
               </div>
             </div>
 
@@ -408,7 +306,7 @@ const BulkRoomGeneratorModal = ({
                   <select
                     value={capacity}
                     onChange={(e) => setCapacity(Number(e.target.value))}
-                    className="w-full h-10 px-3 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-900 focus:border-indigo-600 outline-hidden"
+                    className="w-full h-10 px-1 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-900 focus:border-indigo-600 outline-hidden"
                   >
                     <option value={1}>1 Bed (Single)</option>
                     <option value={2}>2 Beds (Double)</option>
@@ -519,6 +417,7 @@ const BulkRoomGeneratorModal = ({
             </div>
           </form>
         )}
+        </div>
       </div>
     </div>
   );

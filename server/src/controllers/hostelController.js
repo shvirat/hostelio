@@ -135,7 +135,7 @@ export const getHostelById = async (req, res, next) => {
  */
 export const createHostel = async (req, res, next) => {
   try {
-    const { name, code, gender, allowedYears, floorRules, type, location, description, amenities, status } = req.body;
+    const { name, code, gender, allowedYears, type, location, description, amenities, status } = req.body;
 
     if (!name || !code) {
       return res
@@ -161,25 +161,11 @@ export const createHostel = async (req, res, next) => {
       if (parsedAllowedYears.length === 0) parsedAllowedYears = [1, 2, 3, 4];
     }
 
-    // Parse floorRules (cannot expand beyond hostel allowedYears)
-    let parsedFloorRules = [];
-    if (Array.isArray(floorRules)) {
-      parsedFloorRules = floorRules
-        .filter(r => r && r.floor !== undefined)
-        .map(r => ({
-          floor: Number(r.floor),
-          allowedYears: Array.isArray(r.allowedYears)
-            ? r.allowedYears.map(Number).filter(y => parsedAllowedYears.includes(y))
-            : [],
-        }));
-    }
-
     const newHostel = await Hostel.create({
       name: name.trim(),
       code: code.toUpperCase().trim(),
       gender: hostelGender,
       allowedYears: parsedAllowedYears,
-      floorRules: parsedFloorRules,
       type: hostelGender === 'female' ? 'Girls' : 'Boys',
       location: location ? location.trim() : 'Main Campus',
       description: description ? description.trim() : '',
@@ -215,7 +201,7 @@ export const updateHostel = async (req, res, next) => {
       return res.status(404).json(ApiResponse.error('Hostel not found', null));
     }
 
-    const { name, gender, allowedYears, floorRules, type, location, description, amenities, status } = req.body;
+    const { name, gender, allowedYears, type, location, description, amenities, status } = req.body;
 
     // Consequential Gender Change Protection
     if (gender && gender !== hostel.gender) {
@@ -253,17 +239,6 @@ export const updateHostel = async (req, res, next) => {
       }
     }
 
-    if (Array.isArray(floorRules)) {
-      hostel.floorRules = floorRules
-        .filter(r => r && r.floor !== undefined)
-        .map(r => ({
-          floor: Number(r.floor),
-          allowedYears: Array.isArray(r.allowedYears)
-            ? r.allowedYears.map(Number).filter(y => hostel.allowedYears.includes(y))
-            : [],
-        }));
-    }
-
     await hostel.save();
 
     return res.status(200).json(
@@ -287,6 +262,32 @@ export const deleteHostel = async (req, res, next) => {
 
     if (!hostel) {
       return res.status(404).json(ApiResponse.error('Hostel not found', null));
+    }
+
+    // Safeguard: Check if hostel currently has occupied beds
+    if ((hostel.occupiedBeds || 0) > 0) {
+      return res
+        .status(400)
+        .json(
+          ApiResponse.error(
+            `Cannot delete Hostel '${hostel.name}': It currently has ${hostel.occupiedBeds} occupied bed(s). Please relocate or deallocate all residents before deleting this hostel block.`,
+            null
+          )
+        );
+    }
+
+    // Safeguard: Check if any child room has active occupants
+    const occupiedRooms = await Room.find({ hostel: hostel._id, occupied: { $gt: 0 } }).select('roomNumber occupied');
+    if (occupiedRooms.length > 0) {
+      const roomList = occupiedRooms.map((r) => `Room ${r.roomNumber} (${r.occupied} occupant(s))`).join(', ');
+      return res
+        .status(400)
+        .json(
+          ApiResponse.error(
+            `Cannot delete Hostel '${hostel.name}': The following room(s) still have active occupants: ${roomList}. Please deallocate all occupants first.`,
+            null
+          )
+        );
     }
 
     // Delete associated rooms

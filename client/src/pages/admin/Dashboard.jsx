@@ -6,13 +6,9 @@ import {
   ClipboardList,
   BedDouble,
   Clock,
-  CheckCircle,
-  PlusCircle,
-  TrendingUp,
   ArrowRight,
   Shield,
   UserCheck,
-  Eye,
   AlertTriangle,
   RefreshCw,
   Power,
@@ -20,7 +16,6 @@ import {
   XCircle,
   AlertCircle,
   X,
-  CreditCard,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import Card from '../../components/ui/Card.jsx';

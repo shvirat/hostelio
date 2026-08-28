@@ -148,22 +148,6 @@ export const createBooking = async (req, res, next) => {
         );
     }
 
-    // FLOOR ALLOWED YEARS VERIFICATION:
-    const floorAllowedYears = typeof room.hostel?.getEffectiveFloorYears === 'function'
-      ? room.hostel.getEffectiveFloorYears(room.floor)
-      : hostelAllowedYears;
-
-    if (!floorAllowedYears.includes(studentAcademicYear)) {
-      return res
-        .status(403)
-        .json(
-          ApiResponse.error(
-            `Floor ${room.floor} in this hostel is restricted and does not accept ${studentAcademicYear === 1 ? '1st' : studentAcademicYear === 2 ? '2nd' : studentAcademicYear === 3 ? '3rd' : '4th'} Year students.`,
-            null
-          )
-        );
-    }
-
     // SAME-YEAR ROOM OCCUPANCY RULE:
     if ((room.occupied || 0) > 0) {
       const existingOccupants = await User.find({ allocatedRoom: room._id }).select('name studentId academicYear year');
@@ -715,20 +699,6 @@ export const approveBooking = async (req, res, next) => {
       return res.status(400).json(
         ApiResponse.error(
           `Allocation failed: Hostel ${booking.hostel?.name} does not accept ${studentAcademicYear === 1 ? '1st' : studentAcademicYear === 2 ? '2nd' : studentAcademicYear === 3 ? '3rd' : '4th'} Year students.`,
-          null
-        )
-      );
-    }
-
-    // Floor Allowed Years check
-    const effectiveFloorYears = typeof booking.hostel?.getEffectiveFloorYears === 'function'
-      ? booking.hostel.getEffectiveFloorYears(booking.room?.floor)
-      : hostelYears;
-
-    if (!effectiveFloorYears.includes(studentAcademicYear)) {
-      return res.status(400).json(
-        ApiResponse.error(
-          `Allocation failed: Floor ${booking.room?.floor} does not accept ${studentAcademicYear === 1 ? '1st' : studentAcademicYear === 2 ? '2nd' : studentAcademicYear === 3 ? '3rd' : '4th'} Year students.`,
           null
         )
       );

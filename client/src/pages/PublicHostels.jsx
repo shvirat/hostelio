@@ -3,16 +3,9 @@ import { Link } from 'react-router-dom';
 import {
   Building2,
   MapPin,
-  Users,
   DoorOpen,
-  ArrowRight,
-  Sparkles,
-  Shield,
-  Layers,
   GraduationCap,
-  AlertCircle,
   LogIn,
-  CheckCircle2,
   Search,
 } from 'lucide-react';
 import Navbar from '../components/layout/Navbar.jsx';
