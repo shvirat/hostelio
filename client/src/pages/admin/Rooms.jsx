@@ -285,10 +285,10 @@ const AdminRooms = () => {
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             onClick={fetchData}
-            className="p-2 rounded-xl text-slate-600 hover:bg-slate-100 transition-colors border border-slate-200 cursor-pointer"
+            className="p-2 rounded-xl text-slate-600 hover:bg-slate-100 transition-colors border border-slate-200 cursor-pointer shrink-0"
             title="Refresh"
           >
             <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin text-indigo-600' : ''}`} />
@@ -437,7 +437,7 @@ const AdminRooms = () => {
             icon={<Zap className="w-4 h-4" />}
             onClick={() => setIsBulkModalOpen(true)}
           >
-            ⚡ Bulk Generate Floor Rooms
+            Bulk Generate Floor Rooms
           </Button>
         </div>
       ) : (
@@ -713,7 +713,7 @@ const AdminRooms = () => {
                 onChange={(e) => setFormData({ ...formData, facilities: e.target.value })}
               />
 
-              <div className="pt-3 flex items-center justify-end gap-2 border-t border-slate-100">
+              <div className="pt-3 flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-2 border-t border-slate-100">
                 <Button type="button" variant="secondary" size="md" onClick={closeModal}>
                   Cancel
                 </Button>

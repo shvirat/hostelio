@@ -147,10 +147,10 @@ const AdminDashboard = () => {
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             onClick={fetchDashboardData}
-            className="p-2 rounded-xl text-slate-600 hover:bg-slate-100 transition-colors border border-slate-200 cursor-pointer"
+            className="p-2 rounded-xl text-slate-600 hover:bg-slate-100 transition-colors border border-slate-200 cursor-pointer shrink-0"
             title="Refresh"
           >
             <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin text-indigo-600' : ''}`} />
@@ -535,7 +535,7 @@ const AdminDashboard = () => {
                 : 'Stopping the session will immediately disable new room requests for all students. Existing applications, allocations, and room passes will remain completely intact.'}
             </p>
 
-            <div className="pt-3 flex items-center justify-end gap-2 border-t border-slate-100">
+            <div className="pt-3 flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-2 border-t border-slate-100">
               <Button
                 type="button"
                 variant="secondary"
@@ -545,7 +545,7 @@ const AdminDashboard = () => {
                 Cancel
               </Button>
               <Button
-                type="button"
+                type="submit"
                 variant="primary"
                 size="md"
                 isLoading={sessionLoading}

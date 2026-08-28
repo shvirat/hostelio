@@ -116,10 +116,10 @@ const WardenDashboard = () => {
           </p>
         </div>
 
-        <div className="flex items-center gap-2 z-10">
+        <div className="flex flex-wrap items-center gap-2 z-10">
           <button
             onClick={fetchAnalytics}
-            className="p-2 rounded-xl text-white/80 hover:text-white hover:bg-white/10 transition-colors border border-white/20 cursor-pointer"
+            className="p-2 rounded-xl text-white/80 hover:text-white hover:bg-white/10 transition-colors border border-white/20 cursor-pointer shrink-0"
             title="Refresh"
           >
             <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />

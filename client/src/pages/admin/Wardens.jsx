@@ -265,10 +265,10 @@ const AdminWardens = () => {
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             onClick={fetchData}
-            className="p-2 rounded-xl text-slate-600 hover:bg-slate-100 transition-colors border border-slate-200 cursor-pointer"
+            className="p-2 rounded-xl text-slate-600 hover:bg-slate-100 transition-colors border border-slate-200 cursor-pointer shrink-0"
             title="Refresh"
           >
             <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin text-indigo-600' : ''}`} />
@@ -279,7 +279,7 @@ const AdminWardens = () => {
             icon={<PlusCircle className="w-4 h-4" />}
             onClick={openCreateModal}
           >
-            Provision Warden
+            + Add New Warden
           </Button>
         </div>
       </div>
@@ -488,7 +488,7 @@ const AdminWardens = () => {
               Passwords are cryptographically hashed with PBKDF2/SHA-512. The password will not be displayed again once this dialog is closed.
             </p>
 
-            <div className="pt-2 flex items-center justify-end gap-2 border-t border-slate-100">
+            <div className="pt-2 flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-2 border-t border-slate-100">
               <Button
                 type="button"
                 variant="primary"
@@ -504,7 +504,7 @@ const AdminWardens = () => {
                 size="md"
                 onClick={() => setCreatedCredentials(null)}
               >
-                Done
+                Close
               </Button>
             </div>
           </div>
@@ -633,7 +633,7 @@ const AdminWardens = () => {
                 </select>
               </div>
 
-              <div className="pt-3 flex items-center justify-end gap-2 border-t border-slate-100">
+              <div className="pt-3 flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-2 border-t border-slate-100">
                 <Button
                   type="button"
                   variant="secondary"

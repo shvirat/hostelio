@@ -81,6 +81,14 @@ const userSchema = new mongoose.Schema(
       type: String,
       default: '',
     },
+    passwordResetTokenHash: {
+      type: String,
+      default: null,
+    },
+    passwordResetExpiresAt: {
+      type: Date,
+      default: null,
+    },
     approvedAt: {
       type: Date,
     },
@@ -108,11 +116,13 @@ const userSchema = new mongoose.Schema(
   }
 );
 
-// Method to return safe public user object (strip password fields)
+// Method to return safe public user object (strip password and sensitive fields)
 userSchema.methods.toSafeObject = function () {
   const obj = this.toObject();
   delete obj.passwordHash;
   delete obj.passwordSalt;
+  delete obj.passwordResetTokenHash;
+  delete obj.passwordResetExpiresAt;
   return obj;
 };
 

@@ -241,9 +241,12 @@ const Login = () => {
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
                 <label className="block text-xs font-semibold text-slate-700">Password</label>
-                <span className="text-[11px] text-indigo-600 hover:text-indigo-700 cursor-pointer font-medium">
+                <Link
+                  to="/forgot-password"
+                  className="text-[11px] text-indigo-600 hover:text-indigo-700 cursor-pointer font-medium"
+                >
                   Forgot password?
-                </span>
+                </Link>
               </div>
               <div className="relative">
                 <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />

@@ -532,7 +532,7 @@ const RoomDetails = () => {
                   />
                 </div>
 
-                <div className="pt-3 flex items-center justify-end gap-2 border-t border-slate-100">
+                <div className="pt-3 flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-2 border-t border-slate-100">
                   <Button type="button" variant="secondary" size="md" onClick={() => setIsModalOpen(false)}>
                     Cancel
                   </Button>
@@ -607,7 +607,7 @@ const RoomDetails = () => {
                   </div>
                 )}
 
-                <div className="pt-3 flex items-center justify-between border-t border-slate-100">
+                <div className="pt-3 flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-between gap-2 border-t border-slate-100">
                   <Button type="button" variant="secondary" size="md" onClick={() => setStep(1)}>
                     Edit Details
                   </Button>

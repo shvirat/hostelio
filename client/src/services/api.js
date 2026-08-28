@@ -28,10 +28,17 @@ api.interceptors.response.use(
   (error) => {
     if (error.response?.status === 401) {
       const isAuthRoute =
-        window.location.pathname === '/login' || window.location.pathname === '/register';
+        window.location.pathname === '/login' ||
+        window.location.pathname === '/register' ||
+        window.location.pathname === '/forgot-password' ||
+        window.location.pathname.startsWith('/reset-password');
       if (!isAuthRoute) {
         localStorage.removeItem('hostelio_token');
         localStorage.removeItem('hostelio_user');
+      }
+    } else if (error.response?.data?.code === 'PASSWORD_CHANGE_REQUIRED') {
+      if (window.location.pathname !== '/change-password') {
+        window.location.href = '/change-password';
       }
     }
     return Promise.reject(error);
@@ -46,6 +53,9 @@ export const checkHealth = () => api.get('/health');
 // ===== Authentication Endpoints =====
 export const loginUser = (credentials) => api.post('/auth/login', credentials);
 export const registerUser = (userData) => api.post('/auth/register', userData);
+export const forgotPassword = (email) => api.post('/auth/forgot-password', { email });
+export const resetPassword = (token, newPassword) =>
+  api.post(`/auth/reset-password/${token}`, { newPassword });
 export const getMe = () => api.get('/auth/me');
 export const updateProfile = (profileData) => api.patch('/auth/profile', profileData);
 export const changePassword = (data) => api.post('/auth/change-password', data);

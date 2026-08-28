@@ -503,7 +503,7 @@ const BulkRoomGeneratorModal = ({
             </div>
 
             {/* Actions */}
-            <div className="pt-3 flex items-center justify-end gap-2 border-t border-slate-100">
+            <div className="pt-3 flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-2 border-t border-slate-100">
               <Button type="button" variant="secondary" size="md" onClick={onClose}>
                 Cancel
               </Button>

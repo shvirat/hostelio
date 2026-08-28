@@ -21,6 +21,11 @@ const ProtectedRoute = ({ allowedRoles = [] }) => {
     return <Navigate to="/login" state={{ from: location }} replace />;
   }
 
+  // Forced password change guard: if mustChangePassword is true, block normal app routes
+  if (user.mustChangePassword && location.pathname !== '/change-password') {
+    return <Navigate to="/change-password" replace />;
+  }
+
   if (allowedRoles.length > 0 && !allowedRoles.includes(role)) {
     // Redirect each role directly to its dedicated authorized dashboard
     if (role === 'admin') {

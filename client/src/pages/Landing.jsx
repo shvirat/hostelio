@@ -212,25 +212,6 @@ const Landing = () => {
               </Link>
             </div>
 
-            {/* Quick Live Stats Pill Strip */}
-            <div className="pt-6 grid grid-cols-2 sm:grid-cols-4 gap-3 max-w-2xl mx-auto">
-              <div className="p-3 bg-white/80 backdrop-blur-xs rounded-2xl border border-slate-200/80 shadow-2xs text-center">
-                <span className="text-[10px] uppercase font-bold text-slate-400">Total Wings</span>
-                <p className="text-lg font-extrabold text-slate-900">{hostels.length || 3} Blocks</p>
-              </div>
-              <div className="p-3 bg-white/80 backdrop-blur-xs rounded-2xl border border-slate-200/80 shadow-2xs text-center">
-                <span className="text-[10px] uppercase font-bold text-slate-400">Total Capacity</span>
-                <p className="text-lg font-extrabold text-slate-900">{totalBeds || 55}+ Beds</p>
-              </div>
-              <div className="p-3 bg-white/80 backdrop-blur-xs rounded-2xl border border-slate-200/80 shadow-2xs text-center">
-                <span className="text-[10px] uppercase font-bold text-emerald-600">Vacant Now</span>
-                <p className="text-lg font-extrabold text-emerald-600">{totalVacant || 27} Beds</p>
-              </div>
-              <div className="p-3 bg-white/80 backdrop-blur-xs rounded-2xl border border-slate-200/80 shadow-2xs text-center">
-                <span className="text-[10px] uppercase font-bold text-indigo-600">Allocation</span>
-                <p className="text-lg font-extrabold text-indigo-600">Digital Pass</p>
-              </div>
-            </div>
           </div>
 
           {/* Integration Pipeline Verification Bar */}

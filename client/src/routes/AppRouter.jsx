@@ -8,7 +8,7 @@ import StudentLayout from '../layouts/StudentLayout.jsx';
 import WardenLayout from '../layouts/WardenLayout.jsx';
 import AdminLayout from '../layouts/AdminLayout.jsx';
 
-// Public Pages
+// Public & Auth Pages
 import Landing from '../pages/Landing.jsx';
 import HowItWorks from '../pages/HowItWorks.jsx';
 import PublicHostels from '../pages/PublicHostels.jsx';
@@ -16,6 +16,9 @@ import About from '../pages/About.jsx';
 import Contact from '../pages/Contact.jsx';
 import Login from '../pages/Login.jsx';
 import Register from '../pages/Register.jsx';
+import ForgotPassword from '../pages/ForgotPassword.jsx';
+import ResetPassword from '../pages/ResetPassword.jsx';
+import ChangePassword from '../pages/ChangePassword.jsx';
 import NotFound from '../pages/NotFound.jsx';
 
 // Student Pages
@@ -58,7 +61,12 @@ const AppRouter = () => {
           <Route element={<AuthLayout />}>
             <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Register />} />
+            <Route path="/forgot-password" element={<ForgotPassword />} />
+            <Route path="/reset-password/:token" element={<ResetPassword />} />
           </Route>
+
+          {/* Dedicated Protected Change-Password Route */}
+          <Route path="/change-password" element={<ChangePassword />} />
 
           {/* Protected Student Routes */}
           <Route element={<ProtectedRoute allowedRoles={['student']} />}>

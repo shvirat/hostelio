@@ -31,6 +31,20 @@ export const protect = async (req, res, next) => {
       return res.status(403).json(ApiResponse.error('Your account is currently inactive or suspended. Please contact administrator.', null));
     }
 
+    // Temporary password enforcement: block all protected APIs except password-change
+    if (user.mustChangePassword) {
+      const isChangePasswordPath =
+        req.originalUrl?.includes('/auth/change-password') || req.path === '/change-password';
+      if (!isChangePasswordPath) {
+        return res.status(403).json({
+          success: false,
+          message: 'Password change required before accessing application resources.',
+          code: 'PASSWORD_CHANGE_REQUIRED',
+          data: { mustChangePassword: true },
+        });
+      }
+    }
+
     req.user = user;
     next();
   } catch (error) {
@@ -52,7 +66,7 @@ export const optionalAuth = async (req, _res, next) => {
       const decoded = verifyToken(token);
       if (decoded && decoded.userId) {
         const user = await User.findById(decoded.userId);
-        if (user && user.status === 'Active') {
+        if (user && (user.status === 'Active' || user.status === 'approved')) {
           req.user = user;
         }
       }

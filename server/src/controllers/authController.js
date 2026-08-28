@@ -1,6 +1,8 @@
+import crypto from 'crypto';
 import User from '../models/User.js';
 import { ApiResponse } from '../utils/ApiResponse.js';
 import { hashPassword, comparePassword, generateToken } from '../utils/auth.js';
+import { sendPasswordResetEmail } from '../services/emailService.js';
 
 /**
  * @desc    Register a new student account (Public Registration -> Pending Admin Approval)
@@ -177,6 +179,116 @@ export const login = async (req, res, next) => {
 };
 
 /**
+ * @desc    Request a password reset link/token
+ * @route   POST /api/auth/forgot-password
+ * @access  Public
+ */
+export const forgotPassword = async (req, res, next) => {
+  try {
+    const { email } = req.body;
+    if (!email) {
+      return res.status(400).json(ApiResponse.error('Please provide your registered college email address', null));
+    }
+
+    const normalizedEmail = email.toLowerCase().trim();
+    const user = await User.findOne({ email: normalizedEmail });
+
+    // Generic response regardless of whether user exists to prevent email enumeration
+    const genericMsg = 'If an account with that email exists, password reset instructions have been sent.';
+
+    if (!user) {
+      return res.status(200).json(ApiResponse.success(genericMsg, null));
+    }
+
+    // Generate cryptographically random 32-byte token
+    const rawToken = crypto.randomBytes(32).toString('hex');
+    // Hash token with SHA-256 for database storage
+    const hashedToken = crypto.createHash('sha256').update(rawToken).digest('hex');
+
+    // Set expiry to 20 minutes
+    user.passwordResetTokenHash = hashedToken;
+    user.passwordResetExpiresAt = new Date(Date.now() + 20 * 60 * 1000);
+    await user.save();
+
+    // Construct frontend reset password URL
+    const clientBaseUrl = process.env.CLIENT_URL || 'http://localhost:5173';
+    const resetUrl = `${clientBaseUrl.replace(/\/$/, '')}/reset-password/${rawToken}`;
+
+    // Send email using Nodemailer Gmail SMTP service
+    try {
+      await sendPasswordResetEmail({
+        to: user.email,
+        name: user.name,
+        resetUrl,
+        expiresInMinutes: 20,
+      });
+    } catch (emailErr) {
+      console.error('[EMAIL SERVICE ERROR] Failed to deliver password reset email:', emailErr);
+    }
+
+    // Generic safe response: Never expose reset token or URL in API response
+    return res.status(200).json(ApiResponse.success(genericMsg, null));
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * @desc    Reset password using valid reset token
+ * @route   POST /api/auth/reset-password/:token
+ * @access  Public
+ */
+export const resetPassword = async (req, res, next) => {
+  try {
+    const { token } = req.params;
+    const { newPassword } = req.body;
+
+    if (!token) {
+      return res.status(400).json(ApiResponse.error('Password reset token is required', null));
+    }
+
+    if (!newPassword || newPassword.length < 6) {
+      return res.status(400).json(ApiResponse.error('New password must be at least 6 characters in length', null));
+    }
+
+    const hashedToken = crypto.createHash('sha256').update(token).digest('hex');
+
+    const user = await User.findOne({
+      passwordResetTokenHash: hashedToken,
+      passwordResetExpiresAt: { $gt: new Date() },
+    });
+
+    if (!user) {
+      return res
+        .status(400)
+        .json(
+          ApiResponse.error(
+            'Password reset link is invalid, has already been used, or has expired. Please request a new one.',
+            null
+          )
+        );
+    }
+
+    // Hash new password using native PBKDF2
+    const { hash, salt } = hashPassword(newPassword);
+    user.passwordHash = hash;
+    user.passwordSalt = salt;
+    user.mustChangePassword = false;
+    user.passwordResetTokenHash = null;
+    user.passwordResetExpiresAt = null;
+    await user.save();
+
+    return res.status(200).json(
+      ApiResponse.success('Password reset successfully. You can now log in with your new password.', {
+        user: user.toSafeObject(),
+      })
+    );
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
  * @desc    Change password (for forced first-login change or profile update)
  * @route   POST /api/auth/change-password
  * @access  Private
@@ -196,7 +308,7 @@ export const changePassword = async (req, res, next) => {
       return res.status(404).json(ApiResponse.error('User not found', null));
     }
 
-    // If not forced or if currentPassword provided, verify current password
+    // If currentPassword provided, verify current password
     if (currentPassword) {
       const isMatch = comparePassword(currentPassword, user.passwordHash, user.passwordSalt);
       if (!isMatch) {

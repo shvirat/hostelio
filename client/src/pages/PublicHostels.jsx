@@ -105,10 +105,10 @@ const PublicHostels = () => {
           </p>
 
           {/* Quick Metrics */}
-          <div className="pt-4 grid grid-cols-2 sm:grid-cols-3 gap-3 max-w-xl mx-auto">
+          <div className="pt-4 grid grid-cols-2 sm:grid-cols-4 gap-3 max-w-2xl mx-auto">
             <div className="p-3 bg-white rounded-2xl border border-slate-200/80 shadow-2xs">
               <span className="text-[10px] uppercase font-bold text-slate-400">Total Wings</span>
-              <p className="text-lg font-extrabold text-slate-900">{hostels.length} Active Blocks</p>
+              <p className="text-lg font-extrabold text-slate-900">{hostels.length} Active</p>
             </div>
             <div className="p-3 bg-white rounded-2xl border border-slate-200/80 shadow-2xs">
               <span className="text-[10px] uppercase font-bold text-slate-400">Total Capacity</span>
@@ -117,6 +117,10 @@ const PublicHostels = () => {
             <div className="p-3 bg-white rounded-2xl border border-slate-200/80 shadow-2xs col-span-2 sm:col-span-1">
               <span className="text-[10px] uppercase font-bold text-emerald-600">Available Beds</span>
               <p className="text-lg font-extrabold text-emerald-600">{totalVacant} Vacancies</p>
+            </div>
+            <div className="p-3 bg-white/80 backdrop-blur-xs rounded-2xl border border-slate-200/80 shadow-2xs text-center">
+              <span className="text-[10px] uppercase font-bold text-indigo-600">Allocation</span>
+              <p className="text-lg font-extrabold text-indigo-600">Digital Pass</p>
             </div>
           </div>
         </div>
