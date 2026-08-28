@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Shield,
@@ -13,6 +13,17 @@ import {
   Bed,
   Sparkles,
   Wifi,
+  Lock,
+  Layers,
+  GraduationCap,
+  CreditCard,
+  Clock,
+  ChevronRight,
+  ShieldCheck,
+  CheckCircle,
+  HelpCircle,
+  ChevronDown,
+  Info,
 } from 'lucide-react';
 import Navbar from '../components/layout/Navbar.jsx';
 import Footer from '../components/layout/Footer.jsx';
@@ -21,297 +32,242 @@ import Card from '../components/ui/Card.jsx';
 import Badge from '../components/ui/Badge.jsx';
 import Spinner from '../components/ui/Spinner.jsx';
 import SystemStatusBanner from '../components/ui/SystemStatusBanner.jsx';
-import { getHostels } from '../services/api.js';
+import { getHostels, getBookingSessionStatus } from '../services/api.js';
 
-const features = [
+const coreHighlights = [
   {
-    icon: DoorOpen,
-    title: 'Smart Room Allocation',
-    description:
-      'Browse available rooms with real-time bed counts, floor plans, and amenities with automated allocation rules.',
+    icon: ShieldCheck,
+    title: 'Gender-Segregated Residences',
+    description: 'Strict institutional residence policies ensure male and female students only access their respective eligible hostel blocks.',
     color: 'text-indigo-600',
-    bg: 'bg-indigo-50',
+    bg: 'bg-indigo-50 border-indigo-100',
   },
   {
-    icon: ClipboardCheck,
-    title: 'Instant Request Processing',
-    description:
-      'Wardens and administrators can review, approve, or decline room requests with one click — eliminating paperwork.',
+    icon: GraduationCap,
+    title: 'Same-Year Batch Cohorts',
+    description: 'Automated roommate matching policy guarantees multi-seater rooms are shared exclusively by students of the same academic batch.',
     color: 'text-emerald-600',
-    bg: 'bg-emerald-50',
+    bg: 'bg-emerald-50 border-emerald-100',
   },
   {
-    icon: BarChart3,
-    title: 'Live Occupancy Tracking',
-    description:
-      'Monitor total capacity, occupied beds, and real-time vacancies per hostel wing through interactive charts.',
+    icon: Clock,
+    title: 'Admin Booking Session Control',
+    description: 'Centralized administrative master control to open and close room application windows for academic terms and cohorts.',
     color: 'text-amber-600',
-    bg: 'bg-amber-50',
+    bg: 'bg-amber-50 border-amber-100',
   },
   {
-    icon: Shield,
-    title: 'Role-Based Security',
-    description:
-      'Strict JWT authentication and role guards ensure student privacy and protected administrative controls.',
+    icon: CreditCard,
+    title: 'Integrated Payment Verification',
+    description: 'Submit digital UPI or bank transfer transaction reference numbers for immediate warden and accounts review.',
     color: 'text-rose-600',
-    bg: 'bg-rose-50',
+    bg: 'bg-rose-50 border-rose-100',
   },
 ];
 
-const stats = [
-  { value: '500+', label: 'Rooms Managed' },
-  { value: '2,500+', label: 'Students Housed' },
-  { value: '99.9%', label: 'System Uptime' },
-  { value: '< 2 min', label: 'Average Booking Time' },
-];
-
-const steps = [
+const lifecycleSteps = [
   {
     step: '01',
-    title: 'Create Account',
-    description: 'Sign up with your university email and complete your student profile.',
+    title: 'Register & Match Profile',
+    desc: 'Sign up with your university email, academic batch (1st - 4th Year), and gender to instantly unlock eligible residential wings.',
+    icon: Users,
   },
   {
     step: '02',
-    title: 'Browse Available Rooms',
-    description: 'Filter hostels by block, floor, capacity, and available bed slots.',
+    title: 'Explore & Choose Room',
+    desc: 'Browse live vacancies, floor plans, room configurations (Single to Four-Bed), and semester fees matching your cohort.',
+    icon: DoorOpen,
   },
   {
     step: '03',
-    title: 'Submit Booking Request',
-    description: 'Select your preferred room and submit your allocation request instantly.',
+    title: 'Submit Payment Reference',
+    desc: 'Provide your college payment receipt or UPI transaction ID directly with your booking application.',
+    icon: CreditCard,
   },
   {
     step: '04',
-    title: 'Allocation & Check-In',
-    description: 'Once approved by warden, get your room pass and allocation confirmation.',
+    title: 'Warden Review & Room Pass',
+    desc: 'Upon verification by your hostel warden, receive your verified digital Room Allocation Pass for check-in.',
+    icon: ClipboardCheck,
+  },
+];
+
+const faqs = [
+  {
+    q: 'How does gender-based hostel assignment work?',
+    a: 'During student registration, your gender is verified. The system automatically scopes available residential blocks so female students only access Girls Hostels and male students access Boys Hostels.',
+  },
+  {
+    q: 'Can students from different years share a room?',
+    a: 'No. To maintain optimal study schedules and academic harmony, our server-enforced same-year rule ensures that all occupants of a multi-seater room belong to the same academic batch.',
+  },
+  {
+    q: 'What payment details are required when requesting a room?',
+    a: 'You can pay the semester hostel fee via your preferred official university method (UPI, Net Banking, or Accounts Desk) and simply input the Transaction ID / Reference Number into your request form.',
+  },
+  {
+    q: 'What happens when the Booking Session is closed by administration?',
+    a: 'When the Admin closes the booking session, you can still view hostel specifications and room layouts, but new application submissions are temporarily paused until the next window opens.',
   },
 ];
 
 const Landing = () => {
   const [hostels, setHostels] = useState([]);
+  const [isSessionOpen, setIsSessionOpen] = useState(true);
   const [isLoadingHostels, setIsLoadingHostels] = useState(true);
   const [hostelError, setHostelError] = useState(null);
+  const [selectedGenderTab, setSelectedGenderTab] = useState('all'); // 'all' | 'male' | 'female'
+  const [openFaqIndex, setOpenFaqIndex] = useState(null);
 
   useEffect(() => {
-    const fetchLiveHostels = async () => {
+    const fetchInitialData = async () => {
       try {
         setIsLoadingHostels(true);
-        const res = await getHostels();
-        if (res.data?.success) {
-          setHostels(res.data.data?.hostels || []);
+        const [hostelsRes, sessionRes] = await Promise.all([
+          getHostels(),
+          getBookingSessionStatus(),
+        ]);
+
+        if (hostelsRes.data?.success) {
+          setHostels(hostelsRes.data.data?.hostels || []);
+        }
+        if (sessionRes.data?.success) {
+          setIsSessionOpen(!!sessionRes.data.data?.bookingSessionOpen);
         }
       } catch (err) {
-        console.error('Failed to load hostels:', err);
+        console.error('Failed to load landing data:', err);
         setHostelError('Unable to load live hostel blocks from database.');
       } finally {
         setIsLoadingHostels(false);
       }
     };
 
-    fetchLiveHostels();
+    fetchInitialData();
   }, []);
 
+  const filteredHostels = useMemo(() => {
+    if (selectedGenderTab === 'all') return hostels;
+    return hostels.filter((h) => {
+      const g = (h.gender || (h.type === 'Girls' ? 'female' : 'male')).toLowerCase();
+      return g === selectedGenderTab;
+    });
+  }, [hostels, selectedGenderTab]);
+
+  const totalBeds = useMemo(() => {
+    return hostels.reduce((acc, h) => acc + (h.totalCapacity || 0), 0);
+  }, [hostels]);
+
+  const totalOccupied = useMemo(() => {
+    return hostels.reduce((acc, h) => acc + (h.occupiedBeds || 0), 0);
+  }, [hostels]);
+
+  const totalVacant = useMemo(() => {
+    return Math.max(0, totalBeds - totalOccupied);
+  }, [totalBeds, totalOccupied]);
+
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col w-full overflow-x-hidden">
+    <div className="min-h-screen bg-slate-50 flex flex-col w-full overflow-x-hidden font-sans">
       <Navbar />
 
-      {/* Hero Section */}
-      <section className="relative bg-gradient-to-b from-indigo-50/70 via-slate-50 to-slate-50 py-16 sm:py-24 lg:py-28">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="max-w-3xl mx-auto text-center">
-            {/* Pill */}
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200/70 text-xs font-semibold uppercase tracking-wider mb-6 shadow-xs">
-              <Zap className="w-3.5 h-3.5 text-indigo-600" />
-              <span>Next-Gen Campus Housing</span>
+      {/* HERO SECTION */}
+      <section className="relative overflow-hidden bg-radial from-indigo-900/10 via-slate-50 to-slate-50 pt-12 pb-20 sm:pt-16 sm:pb-28">
+        {/* Glow ambient circles */}
+        <div className="absolute -top-24 left-1/2 -translate-x-1/2 w-[700px] h-[350px] bg-indigo-500/10 blur-3xl rounded-full pointer-events-none" />
+        <div className="absolute top-1/3 -left-20 w-72 h-72 bg-emerald-500/10 blur-3xl rounded-full pointer-events-none" />
+        <div className="absolute top-1/4 -right-20 w-80 h-80 bg-indigo-600/10 blur-3xl rounded-full pointer-events-none" />
+
+        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="max-w-3xl mx-auto text-center space-y-6">
+            {/* Live Session & Badge Pill */}
+            <div className="flex flex-wrap items-center justify-center gap-2.5">
+              <Badge variant={isSessionOpen ? 'success' : 'danger'} dot>
+                {isSessionOpen ? 'Booking Session OPEN' : 'Booking Session CLOSED'}
+              </Badge>
             </div>
 
-            {/* Heading */}
-            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold text-slate-900 tracking-tight leading-tight mb-6">
-              Hostel Room Booking
-              <span className="block text-indigo-600 mt-1">Made Effortless.</span>
+            {/* Main Headline */}
+            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-black text-slate-900 tracking-tight leading-[1.1]">
+              Smart, Transparent
+              <span className="block text-transparent bg-clip-text bg-gradient-to-r from-indigo-600 via-indigo-700 to-indigo-900 mt-1">
+                Hostel Room Allocation.
+              </span>
             </h1>
 
-            {/* Subtext */}
-            <p className="text-base sm:text-lg text-slate-600 leading-relaxed mb-8 max-w-2xl mx-auto">
-              A centralized digital platform replacing manual register books with real-time bed tracking, automated allocation requests, and instant warden approvals.
+            {/* Subtitle */}
+            <p className="text-base sm:text-lg text-slate-600 leading-relaxed max-w-2xl mx-auto font-normal">
+              A modern digital accommodation management system designed specifically for our university campus — featuring real-time bed tracking, batch-synchronized rooming, and instant warden approvals.
             </p>
 
-            {/* CTA Buttons */}
-            <div className="flex flex-col sm:flex-row items-center justify-center gap-3 mb-12">
+            {/* Call to Actions */}
+            <div className="flex flex-col sm:flex-row items-center justify-center gap-3.5 pt-2">
               <Link to="/register" className="w-full sm:w-auto">
                 <Button size="lg" variant="primary" fullWidth icon={<ArrowRight className="w-4 h-4" />}>
                   Student Registration
                 </Button>
               </Link>
               <Link to="/login" className="w-full sm:w-auto">
-                <Button size="lg" variant="secondary" fullWidth>
-                  Sign In to Portal
+                <Button size="lg" variant="secondary" fullWidth icon={<Lock className="w-4 h-4" />}>
+                  Access Portal Login
                 </Button>
               </Link>
             </div>
+
+            {/* Quick Live Stats Pill Strip */}
+            <div className="pt-6 grid grid-cols-2 sm:grid-cols-4 gap-3 max-w-2xl mx-auto">
+              <div className="p-3 bg-white/80 backdrop-blur-xs rounded-2xl border border-slate-200/80 shadow-2xs text-center">
+                <span className="text-[10px] uppercase font-bold text-slate-400">Total Wings</span>
+                <p className="text-lg font-extrabold text-slate-900">{hostels.length || 3} Blocks</p>
+              </div>
+              <div className="p-3 bg-white/80 backdrop-blur-xs rounded-2xl border border-slate-200/80 shadow-2xs text-center">
+                <span className="text-[10px] uppercase font-bold text-slate-400">Total Capacity</span>
+                <p className="text-lg font-extrabold text-slate-900">{totalBeds || 55}+ Beds</p>
+              </div>
+              <div className="p-3 bg-white/80 backdrop-blur-xs rounded-2xl border border-slate-200/80 shadow-2xs text-center">
+                <span className="text-[10px] uppercase font-bold text-emerald-600">Vacant Now</span>
+                <p className="text-lg font-extrabold text-emerald-600">{totalVacant || 27} Beds</p>
+              </div>
+              <div className="p-3 bg-white/80 backdrop-blur-xs rounded-2xl border border-slate-200/80 shadow-2xs text-center">
+                <span className="text-[10px] uppercase font-bold text-indigo-600">Allocation</span>
+                <p className="text-lg font-extrabold text-indigo-600">Digital Pass</p>
+              </div>
+            </div>
           </div>
 
-          {/* Phase 2 Integration Pipeline Live Status Banner */}
-          <div className="max-w-4xl mx-auto mt-2">
+          {/* Integration Pipeline Verification Bar */}
+          <div className="max-w-4xl mx-auto mt-12">
             <SystemStatusBanner />
           </div>
         </div>
       </section>
 
-      {/* Live Hostels from Database Section */}
-      <section className="py-16 bg-white border-y border-slate-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-10 gap-4">
-            <div>
-              <div className="inline-flex items-center gap-1.5 text-xs font-bold text-indigo-600 uppercase tracking-wider mb-2">
-                <Sparkles className="w-3.5 h-3.5" />
-                <span>MongoDB Atlas Synced</span>
-              </div>
-              <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
-                Live Hostel Residences
-              </h2>
-              <p className="text-sm text-slate-500 mt-1">
-                Real-time hostel blocks fetched directly from the database through Express REST API.
-              </p>
+      
+
+      {/* INSTITUTIONAL PILLARS & FEATURES */}
+      <section className="py-20 sm:py-24 bg-slate-50">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
+          <div className="text-center max-w-2xl mx-auto space-y-3">
+            <div className="inline-flex items-center gap-1.5 text-xs font-bold text-indigo-600 uppercase tracking-wider">
+              <ShieldCheck className="w-4 h-4" />
+              <span>Built for College Governance</span>
             </div>
-
-            <Badge variant="indigo" dot>
-              {hostels.length} Active {hostels.length === 1 ? 'Residence' : 'Residences'}
-            </Badge>
-          </div>
-
-          {isLoadingHostels ? (
-            <div className="py-16 flex flex-col items-center justify-center gap-3">
-              <Spinner size="lg" />
-              <p className="text-xs text-slate-500 font-medium animate-pulse">
-                Fetching hostel records from MongoDB Atlas...
-              </p>
-            </div>
-          ) : hostelError ? (
-            <div className="p-6 bg-rose-50 border border-rose-200 rounded-2xl text-center space-y-2">
-              <p className="text-sm font-bold text-rose-700">{hostelError}</p>
-              <p className="text-xs text-rose-600">
-                Please ensure the backend server is running and connected to MongoDB.
-              </p>
-            </div>
-          ) : hostels.length === 0 ? (
-            <div className="p-8 bg-slate-50 border border-dashed border-slate-200 rounded-2xl text-center">
-              <p className="text-sm font-semibold text-slate-700">No hostels currently registered</p>
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              {hostels.map((hostel) => {
-                const availableBeds = (hostel.totalCapacity || 0) - (hostel.occupiedBeds || 0);
-                return (
-                  <Card key={hostel._id || hostel.code} padding="lg" hover className="flex flex-col justify-between">
-                    <div>
-                      <div className="flex items-start justify-between gap-2 mb-3">
-                        <div className="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center font-bold text-sm">
-                          <Building2 className="w-5 h-5" />
-                        </div>
-                        <div className="flex items-center gap-1.5">
-                          <Badge variant="default">{hostel.code}</Badge>
-                          <Badge
-                            variant={
-                              hostel.type === 'Boys'
-                                ? 'info'
-                                : hostel.type === 'Girls'
-                                ? 'secondary'
-                                : 'success'
-                            }
-                          >
-                            {hostel.type}
-                          </Badge>
-                        </div>
-                      </div>
-
-                      <h3 className="text-base font-bold text-slate-900 mb-1">{hostel.name}</h3>
-                      <p className="text-xs text-slate-600 line-clamp-2 mb-4 leading-relaxed">
-                        {hostel.description}
-                      </p>
-
-                      <div className="grid grid-cols-2 gap-2 p-3 bg-slate-50 rounded-xl border border-slate-100 mb-4 text-xs">
-                        <div>
-                          <span className="text-slate-400 block font-medium">Total Rooms</span>
-                          <span className="font-bold text-slate-800">{hostel.totalRooms} Rooms</span>
-                        </div>
-                        <div>
-                          <span className="text-slate-400 block font-medium">Available Beds</span>
-                          <span className="font-bold text-emerald-600">{availableBeds} Available</span>
-                        </div>
-                      </div>
-
-                      {hostel.amenities && hostel.amenities.length > 0 && (
-                        <div className="flex flex-wrap gap-1.5 mb-4">
-                          {hostel.amenities.slice(0, 3).map((amenity) => (
-                            <span
-                              key={amenity}
-                              className="text-[11px] bg-slate-100 text-slate-600 px-2 py-0.5 rounded-md font-medium"
-                            >
-                              {amenity}
-                            </span>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-
-                    <div className="pt-3 border-t border-slate-100 flex items-center justify-between">
-                      <span className="text-[11px] text-slate-400 font-mono">
-                        ID: {hostel._id ? hostel._id.slice(-6) : 'syncing'}
-                      </span>
-                      <Link to="/student/rooms">
-                        <Button size="xs" variant="ghost" icon={<ArrowRight className="w-3 h-3" />}>
-                          Explore
-                        </Button>
-                      </Link>
-                    </div>
-                  </Card>
-                );
-              })}
-            </div>
-          )}
-        </div>
-      </section>
-
-      {/* Stats Section */}
-      <section className="border-b border-slate-200 bg-slate-50/50 py-10">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-6 text-center">
-            {stats.map((item) => (
-              <div key={item.label} className="p-4">
-                <p className="text-3xl sm:text-4xl font-extrabold text-indigo-600 mb-1 tracking-tight">
-                  {item.value}
-                </p>
-                <p className="text-xs sm:text-sm font-medium text-slate-500">{item.label}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* Features Grid */}
-      <section className="py-20 lg:py-24">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center max-w-2xl mx-auto mb-16">
-            <h2 className="text-3xl font-extrabold text-slate-900 tracking-tight sm:text-4xl mb-4">
-              Everything Needed for Modern Hostels
+            <h2 className="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">
+              Enterprise Control & Student Security
             </h2>
             <p className="text-base text-slate-600">
-              Built with precision for students, hostel wardens, and university administration.
+              Designed from the ground up to respect university residence bylaws, academic cohorts, and financial auditing.
             </p>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            {features.map((item) => {
+            {coreHighlights.map((item) => {
               const Icon = item.icon;
               return (
-                <Card key={item.title} padding="lg" hover className="flex flex-col h-full">
-                  <div className={`w-12 h-12 ${item.bg} rounded-xl flex items-center justify-center mb-5 shrink-0`}>
+                <Card key={item.title} padding="lg" hover className="flex flex-col h-full bg-white">
+                  <div className={`w-12 h-12 rounded-2xl flex items-center justify-center mb-5 shrink-0 border ${item.bg}`}>
                     <Icon className={`w-6 h-6 ${item.color}`} />
                   </div>
                   <h3 className="text-base font-bold text-slate-900 mb-2">{item.title}</h3>
-                  <p className="text-sm text-slate-600 leading-relaxed mt-auto">{item.description}</p>
+                  <p className="text-xs sm:text-sm text-slate-600 leading-relaxed mt-auto">{item.description}</p>
                 </Card>
               );
             })}
@@ -319,134 +275,191 @@ const Landing = () => {
         </div>
       </section>
 
-      {/* How It Works */}
-      <section className="py-20 bg-white border-y border-slate-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center max-w-2xl mx-auto mb-16">
-            <h2 className="text-3xl font-extrabold text-slate-900 tracking-tight sm:text-4xl mb-4">
-              How Hostelio Works
+      {/* 4-STEP HOW IT WORKS LIFECYCLE */}
+      <section className="py-20 sm:py-24 bg-white border-t border-slate-200">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-14">
+          <div className="text-center max-w-2xl mx-auto space-y-3">
+            <div className="inline-flex items-center gap-1.5 text-xs font-bold text-indigo-600 uppercase tracking-wider">
+              <Zap className="w-4 h-4" />
+              <span>Simple 4-Step Allocation</span>
+            </div>
+            <h2 className="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">
+              From Registration to Room Pass
             </h2>
             <p className="text-base text-slate-600">
-              Four streamlined steps from sign-up to key handover.
+              No paper forms or manual registers. Experience instant digital room provisioning.
             </p>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            {steps.map((item) => (
-              <div
-                key={item.step}
-                className="bg-slate-50 border border-slate-200/80 rounded-2xl p-6 flex flex-col items-center text-center hover:border-slate-300 transition-colors"
-              >
-                <div className="w-12 h-12 bg-indigo-600 text-white rounded-xl flex items-center justify-center font-bold text-base shadow-xs mb-4">
-                  {item.step}
+            {lifecycleSteps.map((item) => {
+              const Icon = item.icon;
+              return (
+                <div
+                  key={item.step}
+                  className="p-6 rounded-3xl bg-slate-50 border border-slate-200/80 flex flex-col space-y-4 hover:border-indigo-300 hover:bg-white hover:shadow-md transition-all group"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="text-2xl font-black text-slate-300 group-hover:text-indigo-600 transition-colors">
+                      {item.step}
+                    </span>
+                    <div className="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center font-bold">
+                      <Icon className="w-4 h-4" />
+                    </div>
+                  </div>
+                  <h4 className="text-base font-bold text-slate-900">{item.title}</h4>
+                  <p className="text-xs text-slate-600 leading-relaxed font-normal">{item.desc}</p>
                 </div>
-                <h3 className="text-base font-bold text-slate-900 mb-2">{item.title}</h3>
-                <p className="text-sm text-slate-600 leading-relaxed">{item.description}</p>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       </section>
 
-      {/* Student vs Admin Portal Preview */}
-      <section className="py-20 lg:py-24">
+      {/* PORTALS SPLIT (STUDENT vs WARDEN & ADMIN) */}
+      <section className="py-20 sm:py-24 bg-slate-50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
             {/* Student Card */}
-            <Card padding="lg" className="border-indigo-100 flex flex-col justify-between">
-              <div>
-                <div className="flex items-center gap-3 mb-6">
-                  <div className="w-11 h-11 bg-indigo-50 rounded-xl flex items-center justify-center text-indigo-600 shrink-0">
-                    <Users className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <h3 className="text-lg font-bold text-slate-900">Student Portal</h3>
-                    <p className="text-xs text-slate-500">Self-service room booking & status</p>
-                  </div>
+            <div className="bg-white rounded-3xl p-8 sm:p-10 border border-slate-200/90 shadow-sm flex flex-col justify-between space-y-6">
+              <div className="space-y-4">
+                <div className="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center font-bold">
+                  <Users className="w-6 h-6" />
                 </div>
-
-                <ul className="space-y-3 mb-8">
+                <h3 className="text-2xl font-extrabold text-slate-900 tracking-tight">Student Self-Service Portal</h3>
+                <p className="text-sm text-slate-600 leading-relaxed">
+                  Browse real-time bed vacancies matching your gender and academic year. Submit room applications with payment references and generate digital check-in passes.
+                </p>
+                <ul className="space-y-2.5 pt-2">
                   {[
-                    'Search rooms by floor, capacity, and amenities',
-                    'Real-time bed availability indicator',
-                    'Submit and track room requests with instant status',
-                    'Access allocated room pass and hostel details',
+                    'Instant gender & academic cohort room matching',
+                    'Direct payment receipt & UTR reference submission',
+                    'Live booking review updates & email notifications',
+                    'Digital Room Allocation Pass with allocated bed number',
                   ].map((text) => (
-                    <li key={text} className="flex items-start gap-2.5 text-sm text-slate-700">
-                      <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                    <li key={text} className="flex items-center gap-2 text-xs font-semibold text-slate-700">
+                      <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
                       <span>{text}</span>
                     </li>
                   ))}
                 </ul>
               </div>
 
-              <div>
+              <div className="pt-4 flex items-center gap-3">
                 <Link to="/register">
-                  <Button variant="outline" size="md">
-                    Explore Student Access →
+                  <Button variant="primary" size="md" icon={<ArrowRight className="w-4 h-4" />}>
+                    Student Registration
+                  </Button>
+                </Link>
+                <Link to="/login">
+                  <Button variant="secondary" size="md">
+                    Student Login
                   </Button>
                 </Link>
               </div>
-            </Card>
+            </div>
 
-            {/* Admin Card */}
-            <Card padding="lg" className="bg-slate-900 text-white border-slate-800 flex flex-col justify-between">
-              <div>
-                <div className="flex items-center gap-3 mb-6">
-                  <div className="w-11 h-11 bg-slate-800 rounded-xl flex items-center justify-center text-indigo-400 shrink-0">
-                    <Building2 className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <h3 className="text-lg font-bold text-white">Warden & Admin Hub</h3>
-                    <p className="text-xs text-slate-400">Total capacity management & approvals</p>
-                  </div>
+            {/* Warden & Admin Card */}
+            <div className="bg-slate-900 text-white rounded-3xl p-8 sm:p-10 border border-slate-800 shadow-xl flex flex-col justify-between space-y-6">
+              <div className="space-y-4">
+                <div className="w-12 h-12 rounded-2xl bg-indigo-600/30 text-indigo-400 border border-indigo-500/20 flex items-center justify-center font-bold">
+                  <Building2 className="w-6 h-6" />
                 </div>
-
-                <ul className="space-y-3 mb-8">
+                <h3 className="text-2xl font-extrabold text-white tracking-tight">Warden & Administrative Hub</h3>
+                <p className="text-sm text-slate-300 leading-relaxed">
+                  Master control for hostel infrastructure, bulk floor & room generation, payment verification, and room allocations.
+                </p>
+                <ul className="space-y-2.5 pt-2">
                   {[
-                    'Approve or reject student booking applications',
-                    'Manage hostels, wings, room types, and bed counts',
-                    'Visual occupancy analytics and capacity warnings',
-                    'Student directory with full allocation records',
+                    'One-click bulk room generation (20+ rooms in seconds)',
+                    'Verify student UPI / bank transfer receipts with 1-click approval',
+                    'Master Booking Session Start / Stop switch',
+                    'Complete student resident rosters & vacancy analytics',
                   ].map((text) => (
-                    <li key={text} className="flex items-start gap-2.5 text-sm text-slate-300">
-                      <CheckCircle2 className="w-4 h-4 text-indigo-400 shrink-0 mt-0.5" />
+                    <li key={text} className="flex items-center gap-2 text-xs font-semibold text-slate-300">
+                      <CheckCircle2 className="w-4 h-4 text-indigo-400 shrink-0" />
                       <span>{text}</span>
                     </li>
                   ))}
                 </ul>
               </div>
 
-              <div>
-                <Link to="/admin/dashboard">
-                  <Button variant="secondary" size="md" className="!bg-white !text-slate-900 hover:!bg-slate-100">
-                    Open Admin Dashboard →
+              <div className="pt-4 flex items-center gap-3">
+                <Link to="/login">
+                  <Button size="md" className="!bg-white !text-slate-900 hover:!bg-slate-100" icon={<Lock className="w-4 h-4" />}>
+                    Warden & Admin Login
                   </Button>
                 </Link>
               </div>
-            </Card>
+            </div>
           </div>
         </div>
       </section>
 
-      {/* CTA Footer Banner */}
-      <section className="bg-indigo-600 py-16 text-white text-center">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-          <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight mb-4">
-            Ready to modernise your hostel operations?
+      {/* FREQUENTLY ASKED QUESTIONS */}
+      <section className="py-20 sm:py-24 bg-white border-t border-slate-200">
+        <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
+          <div className="text-center space-y-3">
+            <div className="inline-flex items-center gap-1.5 text-xs font-bold text-indigo-600 uppercase tracking-wider">
+              <HelpCircle className="w-4 h-4" />
+              <span>Campus Housing Policies</span>
+            </div>
+            <h2 className="text-3xl font-extrabold text-slate-900 tracking-tight">
+              Frequently Asked Questions
+            </h2>
+            <p className="text-sm text-slate-500">
+              Clear guidelines on room applications, roommate rules, and booking sessions.
+            </p>
+          </div>
+
+          <div className="space-y-3">
+            {faqs.map((faq, idx) => {
+              const isOpen = openFaqIndex === idx;
+              return (
+                <div
+                  key={faq.q}
+                  className="bg-slate-50 border border-slate-200/80 rounded-2xl overflow-hidden transition-all"
+                >
+                  <button
+                    type="button"
+                    onClick={() => setOpenFaqIndex(isOpen ? null : idx)}
+                    className="w-full p-4 sm:p-5 flex items-center justify-between text-left font-bold text-slate-900 text-sm cursor-pointer"
+                  >
+                    <span>{faq.q}</span>
+                    <ChevronDown
+                      className={`w-4 h-4 text-slate-500 transition-transform ${isOpen ? 'rotate-180' : ''}`}
+                    />
+                  </button>
+                  {isOpen && (
+                    <div className="px-4 pb-4 sm:px-5 sm:pb-5 text-xs text-slate-600 leading-relaxed border-t border-slate-100 pt-3">
+                      {faq.a}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* FINAL CALL TO ACTION */}
+      <section className="bg-gradient-to-r from-indigo-900 via-indigo-950 to-slate-900 py-16 sm:py-20 text-white text-center">
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+          <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight">
+            Ready to secure your campus room?
           </h2>
-          <p className="text-indigo-100 text-base sm:text-lg mb-8 max-w-2xl mx-auto">
-            Get started today with Hostelio — easy to deploy, simple to use for students and administrators.
+          <p className="text-indigo-200 text-sm sm:text-base max-w-xl mx-auto leading-relaxed">
+            Create your student account in under 2 minutes and check live bed vacancies matching your academic batch.
           </p>
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-3.5 pt-2">
             <Link to="/register" className="w-full sm:w-auto">
-              <Button size="lg" className="!bg-white !text-indigo-600 hover:!bg-indigo-50 shadow-md">
-                Get Started Now
+              <Button size="lg" className="!bg-white !text-indigo-900 hover:!bg-indigo-50 shadow-md">
+                Create Student Account
               </Button>
             </Link>
             <Link to="/login" className="w-full sm:w-auto">
-              <Button size="lg" variant="outline" className="!text-white !border-white/40 hover:!bg-white/10">
-                Sign In
+              <Button size="lg" variant="outline" className="!text-white !border-white/30 hover:!bg-white/10">
+                Sign In to Portal
               </Button>
             </Link>
           </div>

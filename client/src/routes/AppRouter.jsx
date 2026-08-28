@@ -10,6 +10,10 @@ import AdminLayout from '../layouts/AdminLayout.jsx';
 
 // Public Pages
 import Landing from '../pages/Landing.jsx';
+import HowItWorks from '../pages/HowItWorks.jsx';
+import PublicHostels from '../pages/PublicHostels.jsx';
+import About from '../pages/About.jsx';
+import Contact from '../pages/Contact.jsx';
 import Login from '../pages/Login.jsx';
 import Register from '../pages/Register.jsx';
 import NotFound from '../pages/NotFound.jsx';
@@ -22,7 +26,7 @@ import StudentRoomDetails from '../pages/student/RoomDetails.jsx';
 import StudentBookings from '../pages/student/Bookings.jsx';
 import StudentProfile from '../pages/student/Profile.jsx';
 
-// Warden Pages (Phase 4)
+// Warden Pages
 import WardenDashboard from '../pages/warden/Dashboard.jsx';
 import WardenHostel from '../pages/warden/Hostel.jsx';
 import WardenRooms from '../pages/warden/Rooms.jsx';
@@ -43,8 +47,12 @@ const AppRouter = () => {
     <AuthProvider>
       <BrowserRouter>
         <Routes>
-          {/* Public Landing & Information */}
+          {/* Public Pages */}
           <Route path="/" element={<Landing />} />
+          <Route path="/how-it-works" element={<HowItWorks />} />
+          <Route path="/hostels" element={<PublicHostels />} />
+          <Route path="/about" element={<About />} />
+          <Route path="/contact" element={<Contact />} />
 
           {/* Auth Routes */}
           <Route element={<AuthLayout />}>
@@ -65,7 +73,7 @@ const AppRouter = () => {
             </Route>
           </Route>
 
-          {/* Protected Warden Routes (Phase 4) */}
+          {/* Protected Warden Routes */}
           <Route element={<ProtectedRoute allowedRoles={['warden']} />}>
             <Route path="/warden" element={<WardenLayout />}>
               <Route index element={<Navigate to="dashboard" replace />} />

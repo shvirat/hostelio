@@ -1,18 +1,23 @@
 import { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Menu, X, Building2 } from 'lucide-react';
+import { Menu, X, Building2, LogIn } from 'lucide-react';
 import Button from '../ui/Button.jsx';
 
 const Navbar = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const location = useLocation();
 
-  const isActive = (path) => location.pathname === path;
+  const isActive = (path) => {
+    if (path === '/') return location.pathname === '/';
+    return location.pathname.startsWith(path);
+  };
 
   const navLinks = [
     { path: '/', label: 'Home' },
+    { path: '/how-it-works', label: 'How It Works' },
     { path: '/hostels', label: 'Hostels' },
     { path: '/about', label: 'About' },
+    { path: '/contact', label: 'Contact' },
   ];
 
   return (
@@ -30,14 +35,14 @@ const Navbar = () => {
           </Link>
 
           {/* Desktop Nav */}
-          <nav className="hidden md:flex items-center gap-1.5">
+          <nav className="hidden md:flex items-center gap-1">
             {navLinks.map((link) => (
               <Link
                 key={link.path}
                 to={link.path}
-                className={`px-3.5 py-2 rounded-lg text-sm font-medium transition-colors ${
+                className={`px-3.5 py-2 rounded-xl text-sm font-medium transition-all ${
                   isActive(link.path)
-                    ? 'text-indigo-600 bg-indigo-50/80 font-semibold'
+                    ? 'text-indigo-600 bg-indigo-50/80 font-bold shadow-2xs'
                     : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/60'
                 }`}
               >
@@ -49,13 +54,8 @@ const Navbar = () => {
           {/* Desktop Actions */}
           <div className="hidden md:flex items-center gap-2.5">
             <Link to="/login">
-              <Button variant="ghost" size="sm">
-                Sign In
-              </Button>
-            </Link>
-            <Link to="/register">
-              <Button variant="primary" size="sm">
-                Get Started
+              <Button variant="primary" size="sm" icon={<LogIn className="w-4 h-4" />}>
+                Login
               </Button>
             </Link>
           </div>
@@ -63,7 +63,7 @@ const Navbar = () => {
           {/* Mobile Menu Button */}
           <button
             type="button"
-            className="md:hidden p-2 rounded-xl text-slate-600 hover:bg-slate-100 transition-colors focus:outline-none"
+            className="md:hidden p-2 rounded-xl text-slate-600 hover:bg-slate-100 transition-colors focus:outline-hidden cursor-pointer"
             onClick={() => setIsMenuOpen(!isMenuOpen)}
             aria-label="Toggle menu"
           >
@@ -80,9 +80,9 @@ const Navbar = () => {
               <Link
                 key={link.path}
                 to={link.path}
-                className={`block px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
+                className={`block px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors ${
                   isActive(link.path)
-                    ? 'text-indigo-600 bg-indigo-50 font-semibold'
+                    ? 'text-indigo-600 bg-indigo-50 font-bold'
                     : 'text-slate-700 hover:bg-slate-50'
                 }`}
                 onClick={() => setIsMenuOpen(false)}
@@ -93,13 +93,8 @@ const Navbar = () => {
           </div>
           <div className="pt-3 border-t border-slate-100 flex flex-col gap-2">
             <Link to="/login" onClick={() => setIsMenuOpen(false)} className="w-full">
-              <Button variant="secondary" fullWidth size="sm">
-                Sign In
-              </Button>
-            </Link>
-            <Link to="/register" onClick={() => setIsMenuOpen(false)} className="w-full">
-              <Button variant="primary" fullWidth size="sm">
-                Get Started
+              <Button variant="primary" fullWidth size="sm" icon={<LogIn className="w-4 h-4" />}>
+                Login
               </Button>
             </Link>
           </div>
