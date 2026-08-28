@@ -48,7 +48,15 @@ export const loginUser = (credentials) => api.post('/auth/login', credentials);
 export const registerUser = (userData) => api.post('/auth/register', userData);
 export const getMe = () => api.get('/auth/me');
 export const updateProfile = (profileData) => api.patch('/auth/profile', profileData);
+export const changePassword = (data) => api.post('/auth/change-password', data);
 export const getStudents = (params) => api.get('/auth/students', { params });
+
+// ===== Admin Student Management & Verification =====
+export const getAdminStudents = (params) => api.get('/admin/students', { params });
+export const updateStudentStatus = (id, data) => api.patch(`/admin/students/${id}/status`, data);
+export const createStudentByAdmin = (data) => api.post('/admin/students', data);
+export const updateStudentDetails = (id, data) => api.put(`/admin/students/${id}`, data);
+export const deleteStudent = (id) => api.delete(`/admin/students/${id}`);
 
 // ===== Hostel Endpoints =====
 export const getHostels = () => api.get('/hostels');

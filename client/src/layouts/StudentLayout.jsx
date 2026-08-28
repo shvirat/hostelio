@@ -10,9 +10,13 @@ import {
   Menu,
   X,
   LogOut,
+  Clock,
+  AlertCircle,
+  ShieldAlert,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
 import NotificationDropdown from '../components/ui/NotificationDropdown.jsx';
+import Badge from '../components/ui/Badge.jsx';
 
 const studentNavLinks = [
   { path: '/student/dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -26,7 +30,7 @@ const StudentLayout = () => {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
-  const { user, logout } = useAuth();
+  const { user, logout, isApproved, isPending } = useAuth();
 
   const isActive = (path) => location.pathname === path;
 
@@ -142,6 +146,23 @@ const StudentLayout = () => {
           </div>
         )}
       </header>
+
+      {/* Account Verification Warning Strip (If Pending) */}
+      {isPending && (
+        <div className="bg-amber-500 text-white px-4 py-3 shadow-xs">
+          <div className="max-w-7xl mx-auto flex items-center justify-between gap-3 text-xs">
+            <div className="flex items-center gap-2">
+              <Clock className="w-4 h-4 shrink-0 animate-pulse" />
+              <span>
+                <strong>Account Verification Pending:</strong> Your student account is currently awaiting verification by the college administration. Hostel room application will be unlocked once your enrollment is approved.
+              </span>
+            </div>
+            <Badge variant="secondary" className="!bg-white/20 !text-white shrink-0">
+              Pending Approval
+            </Badge>
+          </div>
+        </div>
+      )}
 
       {/* Main Page Area */}
       <main className="flex-1 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full">

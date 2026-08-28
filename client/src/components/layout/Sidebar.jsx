@@ -7,7 +7,6 @@ import {
   Users,
   UserCheck,
   LogOut,
-  Shield,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext.jsx';
 
@@ -27,9 +26,9 @@ const Sidebar = () => {
   const isActive = (path) => location.pathname === path;
 
   return (
-    <aside className="hidden md:flex flex-col w-64 bg-slate-900 text-white min-h-screen border-r border-slate-800 shrink-0">
+    <aside className="hidden md:flex flex-col w-64 bg-slate-900 text-white h-screen shrink-0 border-r border-slate-800 select-none">
       {/* Brand */}
-      <div className="h-16 flex items-center gap-3 px-6 border-b border-slate-800">
+      <div className="h-16 flex items-center gap-3 px-6 border-b border-slate-800 shrink-0">
         <div className="w-9 h-9 bg-indigo-600 rounded-xl flex items-center justify-center text-white shadow-xs">
           <Building2 className="w-5 h-5" />
         </div>
@@ -71,7 +70,7 @@ const Sidebar = () => {
       </nav>
 
       {/* Authenticated Admin Footer */}
-      <div className="p-4 border-t border-slate-800">
+      <div className="p-4 border-t border-slate-800 shrink-0">
         <div className="flex items-center justify-between p-3 rounded-xl bg-slate-800/60 border border-slate-700/60">
           <div className="flex items-center gap-2.5 overflow-hidden">
             <div className="w-8 h-8 rounded-lg bg-indigo-600 text-white flex items-center justify-center font-bold text-xs shrink-0">

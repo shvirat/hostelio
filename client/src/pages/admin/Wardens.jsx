@@ -87,22 +87,27 @@ const AdminWardens = () => {
     fetchData();
   }, []);
 
-  const generateTemporaryPassword = () => {
-    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%';
-    let tempPass = 'Warden@';
-    for (let i = 0; i < 6; i++) {
-      tempPass += chars.charAt(Math.floor(Math.random() * chars.length));
+  const generateAdminTempPassword = (name = '') => {
+    const clean = (name || 'War').replace(/[^a-zA-Z]/g, '');
+    let letters = clean.slice(0, 3);
+    if (letters.length < 3) {
+      letters = (letters + 'WAR').slice(0, 3);
     }
-    setFormData((prev) => ({ ...prev, password: tempPass }));
+    const formattedLetters = letters.charAt(0).toUpperCase() + letters.slice(1).toLowerCase();
+    const digits = String(Math.floor(10000 + Math.random() * 90000));
+    return `${formattedLetters}${digits}`;
+  };
+
+  const generateTemporaryPassword = () => {
+    setFormData((prev) => ({ ...prev, password: generateAdminTempPassword(prev.name) }));
   };
 
   const openCreateModal = () => {
     setEditingWarden(null);
-    const initialPass = 'Warden@' + Math.floor(1000 + Math.random() * 9000);
     setFormData({
       name: '',
       email: '',
-      password: initialPass,
+      password: generateAdminTempPassword(''),
       phone: '',
       assignedHostel: hostels[0]?._id || '',
       status: 'Active',

@@ -49,6 +49,33 @@ export const createBooking = async (req, res, next) => {
       );
     }
 
+    // 0.5. STUDENT VERIFICATION STATUS GATE
+    const isApproved = req.user.status === 'approved' || req.user.status === 'Active';
+    if (!isApproved) {
+      if (req.user.status === 'pending') {
+        return res.status(403).json(
+          ApiResponse.error(
+            'Account verification pending: Your student account is awaiting verification by the college administration. Booking access is restricted until approved.',
+            null
+          )
+        );
+      }
+      if (req.user.status === 'rejected') {
+        return res.status(403).json(
+          ApiResponse.error(
+            `Student verification rejected: ${req.user.rejectionReason || 'Please contact the college administration.'}`,
+            null
+          )
+        );
+      }
+      return res.status(403).json(
+        ApiResponse.error(
+          'Your account is currently suspended. Please contact the college administration.',
+          null
+        )
+      );
+    }
+
     if (!roomId) {
       return res.status(400).json(ApiResponse.error('Room ID is required', null));
     }

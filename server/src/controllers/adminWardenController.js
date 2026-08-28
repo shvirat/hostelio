@@ -1,7 +1,7 @@
 import User from '../models/User.js';
 import Hostel from '../models/Hostel.js';
 import { ApiResponse } from '../utils/ApiResponse.js';
-import { hashPassword } from '../utils/auth.js';
+import { hashPassword, generateAdminTemporaryPassword } from '../utils/auth.js';
 
 /**
  * @desc    Get all wardens with assigned hostel info (Admin only)
@@ -35,16 +35,10 @@ export const createWarden = async (req, res, next) => {
   try {
     const { name, email, password, phone, assignedHostel } = req.body;
 
-    if (!name || !email || !password) {
+    if (!name || !email) {
       return res
         .status(400)
-        .json(ApiResponse.error('Name, email, and password are required', null));
-    }
-
-    if (password.length < 6) {
-      return res
-        .status(400)
-        .json(ApiResponse.error('Password must be at least 6 characters in length', null));
+        .json(ApiResponse.error('Name and email are required', null));
     }
 
     const normalizedEmail = email.toLowerCase().trim();
@@ -64,8 +58,14 @@ export const createWarden = async (req, res, next) => {
       }
     }
 
+    // Auto-generate 8-character temporary password (first 3 letters of name + 5 random digits) if not provided
+    const tempPassword =
+      password && password.trim().length >= 6
+        ? password.trim()
+        : generateAdminTemporaryPassword(name);
+
     // Cryptographically hash password using native PBKDF2/SHA-512
-    const { hash, salt } = hashPassword(password);
+    const { hash, salt } = hashPassword(tempPassword);
 
     const warden = await User.create({
       name: name.trim(),
@@ -75,7 +75,10 @@ export const createWarden = async (req, res, next) => {
       role: 'warden',
       phone: phone ? phone.trim() : '',
       assignedHostel: assignedHostel || null,
-      status: 'Active',
+      status: 'approved',
+      mustChangePassword: true,
+      approvedAt: new Date(),
+      approvedBy: req.user._id,
     });
 
     const populated = await User.findById(warden._id)
@@ -83,8 +86,9 @@ export const createWarden = async (req, res, next) => {
       .populate('assignedHostel', 'name code type location');
 
     return res.status(201).json(
-      ApiResponse.success('Warden account provisioned successfully', {
+      ApiResponse.success('Warden account provisioned successfully with secure temporary credentials', {
         warden: populated,
+        temporaryPassword: tempPassword,
       })
     );
   } catch (error) {
@@ -189,7 +193,7 @@ export const deactivateWarden = async (req, res, next) => {
       return res.status(404).json(ApiResponse.error('Warden not found', null));
     }
 
-    warden.status = 'Inactive';
+    warden.status = 'suspended';
     await warden.save();
 
     const populated = await User.findById(warden._id)
@@ -219,7 +223,7 @@ export const activateWarden = async (req, res, next) => {
       return res.status(404).json(ApiResponse.error('Warden not found', null));
     }
 
-    warden.status = 'Active';
+    warden.status = 'approved';
     await warden.save();
 
     const populated = await User.findById(warden._id)

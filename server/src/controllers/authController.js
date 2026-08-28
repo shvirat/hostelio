@@ -3,7 +3,7 @@ import { ApiResponse } from '../utils/ApiResponse.js';
 import { hashPassword, comparePassword, generateToken } from '../utils/auth.js';
 
 /**
- * @desc    Register a new student account (Public)
+ * @desc    Register a new student account (Public Registration -> Pending Admin Approval)
  * @route   POST /api/auth/register
  * @access  Public
  */
@@ -15,7 +15,7 @@ export const register = async (req, res, next) => {
     if (!name || !email || !password || !studentId) {
       return res
         .status(400)
-        .json(ApiResponse.error('Please provide name, email, password, and student ID', null));
+        .json(ApiResponse.error('Please provide full name, college email, password, and student ID', null));
     }
 
     if (!gender || !['male', 'female'].includes(gender.toLowerCase().trim())) {
@@ -71,7 +71,7 @@ export const register = async (req, res, next) => {
     }
     const friendlyYear = `${parsedAcademicYear === 1 ? '1st' : parsedAcademicYear === 2 ? '2nd' : parsedAcademicYear === 3 ? '3rd' : '4th'} Year`;
 
-    // Create user strictly with role 'student' (prevents role elevation)
+    // Create user strictly with role 'student' and status 'pending' (server-enforced)
     const newUser = await User.create({
       name: name.trim(),
       email: normalizedEmail,
@@ -84,20 +84,18 @@ export const register = async (req, res, next) => {
       course: course ? course.trim() : 'General',
       academicYear: parsedAcademicYear,
       year: friendlyYear,
-      status: 'Active',
-    });
-
-    const token = generateToken({
-      userId: newUser._id.toString(),
-      role: newUser.role,
-      email: newUser.email,
+      status: 'pending',
+      mustChangePassword: false,
     });
 
     return res.status(201).json(
-      ApiResponse.success('Student account registered successfully', {
-        token,
-        user: newUser.toSafeObject(),
-      })
+      ApiResponse.success(
+        'Registration submitted successfully. Your student account is awaiting verification by the college administration.',
+        {
+          status: 'pending',
+          user: newUser.toSafeObject(),
+        }
+      )
     );
   } catch (error) {
     next(error);
@@ -132,8 +130,23 @@ export const login = async (req, res, next) => {
       return res.status(401).json(ApiResponse.error('Invalid email or password', null));
     }
 
-    // Check account active status (Deactivated or Suspended accounts cannot login)
-    if (user.status === 'Inactive' || user.status === 'Suspended') {
+    // Rejected account check
+    if (user.status === 'rejected') {
+      const reasonText = user.rejectionReason
+        ? `Reason: ${user.rejectionReason}`
+        : 'Your student application could not be verified by the institution.';
+      return res
+        .status(403)
+        .json(
+          ApiResponse.error(
+            `Student Verification Rejected: ${reasonText} Please contact the college administration if you believe this was a mistake.`,
+            null
+          )
+        );
+    }
+
+    // Suspended / Inactive account check
+    if (user.status === 'suspended' || user.status === 'Suspended' || user.status === 'Inactive') {
       return res
         .status(403)
         .json(
@@ -154,6 +167,8 @@ export const login = async (req, res, next) => {
       ApiResponse.success('Login successful', {
         token,
         user: user.toSafeObject(),
+        mustChangePassword: user.mustChangePassword || false,
+        status: user.status,
       })
     );
   } catch (error) {
@@ -162,22 +177,41 @@ export const login = async (req, res, next) => {
 };
 
 /**
- * @desc    Get current authenticated user profile
- * @route   GET /api/auth/me
+ * @desc    Change password (for forced first-login change or profile update)
+ * @route   POST /api/auth/change-password
  * @access  Private
  */
-export const getMe = async (req, res, next) => {
+export const changePassword = async (req, res, next) => {
   try {
-    const user = await User.findById(req.user._id)
-      .populate('allocatedRoom')
-      .populate('assignedHostel');
+    const { currentPassword, newPassword } = req.body;
 
+    if (!newPassword || newPassword.length < 6) {
+      return res
+        .status(400)
+        .json(ApiResponse.error('New password must be at least 6 characters in length', null));
+    }
+
+    const user = await User.findById(req.user._id);
     if (!user) {
       return res.status(404).json(ApiResponse.error('User not found', null));
     }
 
+    // If not forced or if currentPassword provided, verify current password
+    if (currentPassword) {
+      const isMatch = comparePassword(currentPassword, user.passwordHash, user.passwordSalt);
+      if (!isMatch) {
+        return res.status(400).json(ApiResponse.error('Current password is incorrect', null));
+      }
+    }
+
+    const { hash, salt } = hashPassword(newPassword);
+    user.passwordHash = hash;
+    user.passwordSalt = salt;
+    user.mustChangePassword = false;
+    await user.save();
+
     return res.status(200).json(
-      ApiResponse.success('User profile retrieved', {
+      ApiResponse.success('Password changed successfully', {
         user: user.toSafeObject(),
       })
     );
@@ -187,13 +221,42 @@ export const getMe = async (req, res, next) => {
 };
 
 /**
- * @desc    Update student profile
+ * @desc    Get currently authenticated user's profile
+ * @route   GET /api/auth/me
+ * @access  Private
+ */
+export const getMe = async (req, res, next) => {
+  try {
+    const user = await User.findById(req.user._id)
+      .select('-passwordHash -passwordSalt')
+      .populate('assignedHostel', 'name code type location')
+      .populate({
+        path: 'allocatedRoom',
+        populate: { path: 'hostel', select: 'name code gender type' },
+      });
+
+    if (!user) {
+      return res.status(404).json(ApiResponse.error('User not found', null));
+    }
+
+    return res.status(200).json(
+      ApiResponse.success('User profile retrieved successfully', {
+        user: user.toSafeObject(),
+      })
+    );
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * @desc    Update current user's permitted profile information
  * @route   PATCH /api/auth/profile
  * @access  Private
  */
 export const updateProfile = async (req, res, next) => {
   try {
-    const { name, phone, course, year } = req.body;
+    const { name, phone, course } = req.body;
     const user = await User.findById(req.user._id);
 
     if (!user) {
@@ -203,8 +266,8 @@ export const updateProfile = async (req, res, next) => {
     if (name) user.name = name.trim();
     if (phone !== undefined) user.phone = phone.trim();
     if (course !== undefined) user.course = course.trim();
-    if (year !== undefined) user.year = year.trim();
 
+    // Sensitive eligibility fields (gender, academicYear, studentId) can only be changed by Admin
     await user.save();
 
     return res.status(200).json(
@@ -218,15 +281,19 @@ export const updateProfile = async (req, res, next) => {
 };
 
 /**
- * @desc    Get all students (Admin only)
+ * @desc    Get all students (Admin only — backwards compatibility)
  * @route   GET /api/auth/students
  * @access  Private (Admin)
  */
 export const getStudents = async (req, res, next) => {
   try {
-    const { search, course, year, gender } = req.query;
+    const { search, course, year, gender, status } = req.query;
 
     const query = { role: 'student' };
+
+    if (status && status !== 'all') {
+      query.status = status;
+    }
 
     if (gender && ['male', 'female'].includes(gender)) {
       query.gender = gender;

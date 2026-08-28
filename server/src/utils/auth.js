@@ -28,6 +28,30 @@ export const comparePassword = (password, storedHash, storedSalt) => {
 };
 
 /**
+ * Generate an 8-character temporary password for admin-created accounts:
+ * First 3 letters of name + 5 random numbers (e.g. "Vir59281" for "Virat Sharma")
+ * @param {string} name
+ * @returns {string} 8-character temporary password
+ */
+export const generateAdminTemporaryPassword = (name = 'User') => {
+  const clean = (name || '').replace(/[^a-zA-Z]/g, '');
+  let letters = clean.slice(0, 3);
+  if (letters.length < 3) {
+    letters = (letters + 'USR').slice(0, 3);
+  }
+  const formattedLetters = letters.charAt(0).toUpperCase() + letters.slice(1).toLowerCase();
+  const digits = String(crypto.randomInt(10000, 100000)); // Exactly 5 random digits (10000 - 99999)
+  return `${formattedLetters}${digits}`;
+};
+
+/**
+ * Legacy secure password generator helper
+ */
+export const generateSecurePassword = (length = 8) => {
+  return generateAdminTemporaryPassword('User');
+};
+
+/**
  * Base64 URL encode helper
  */
 const base64UrlEncode = (str) => {

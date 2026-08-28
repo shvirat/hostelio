@@ -27,14 +27,14 @@ const AdminLayout = () => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 flex w-full">
-      {/* Desktop Sidebar */}
+    <div className="h-screen bg-slate-50 flex w-full overflow-hidden">
+      {/* Desktop Fixed Sidebar */}
       <Sidebar />
 
-      {/* Main Container */}
-      <div className="flex-1 flex flex-col min-w-0">
+      {/* Main Scrollable Viewport Container */}
+      <div className="flex-1 flex flex-col min-w-0 h-screen overflow-y-auto">
         {/* Top Header */}
-        <header className="bg-white border-b border-slate-200 sticky top-0 z-40 h-16 flex items-center justify-between px-4 sm:px-8 shadow-xs">
+        <header className="bg-white border-b border-slate-200 sticky top-0 z-40 h-16 flex items-center justify-between px-4 sm:px-8 shadow-xs shrink-0">
           {/* Mobile Header Brand & Menu */}
           <div className="flex items-center gap-3 md:hidden">
             <button

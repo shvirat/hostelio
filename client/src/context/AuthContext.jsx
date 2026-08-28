@@ -54,13 +54,9 @@ export const AuthProvider = ({ children }) => {
 
   const register = async (studentData) => {
     const res = await registerUser(studentData);
-    if (res.data?.success && res.data.data) {
-      const { token: newToken, user: newUser } = res.data.data;
-      setToken(newToken);
-      setUser(newUser);
-      localStorage.setItem('hostelio_token', newToken);
-      localStorage.setItem('hostelio_user', JSON.stringify(newUser));
-      return newUser;
+    if (res.data?.success) {
+      // Registration creates a pending account for admin verification
+      return res.data;
     }
     throw new Error(res.data?.message || 'Registration failed');
   };
@@ -89,6 +85,8 @@ export const AuthProvider = ({ children }) => {
         user,
         token,
         isAuthenticated: !!token && !!user,
+        isApproved: user?.status === 'approved' || user?.status === 'Active',
+        isPending: user?.status === 'pending',
         role: user?.role || null,
         isLoading,
         login,
@@ -109,3 +107,5 @@ export const useAuth = () => {
   }
   return context;
 };
+
+export default AuthContext;

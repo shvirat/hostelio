@@ -244,7 +244,7 @@ const AdminDashboard = () => {
                 variant="secondary"
                 icon={<Power className="w-4 h-4" />}
                 onClick={() => openSessionConfirmModal('stop')}
-                className="bg-rose-600/90 hover:bg-rose-600 text-white border-rose-500/40 shadow-md cursor-pointer"
+                className="bg-rose-600/90 hover:bg-rose-600 text-gray-900 border-rose-500/40 shadow-md cursor-pointer"
               >
                 Stop Booking Session
               </Button>
