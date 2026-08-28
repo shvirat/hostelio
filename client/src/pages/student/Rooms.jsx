@@ -11,14 +11,18 @@ import {
   Bed,
   Layers,
   AlertCircle,
+  GraduationCap,
+  Users,
 } from 'lucide-react';
 import Card from '../../components/ui/Card.jsx';
 import Badge from '../../components/ui/Badge.jsx';
 import Button from '../../components/ui/Button.jsx';
 import Spinner from '../../components/ui/Spinner.jsx';
 import { getRooms, getHostels, getBookingSessionStatus } from '../../services/api.js';
+import { useAuth } from '../../context/AuthContext.jsx';
 
 const StudentRooms = () => {
+  const { user } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
   const initialHostel = searchParams.get('hostel') || '';
 
@@ -32,6 +36,10 @@ const StudentRooms = () => {
   const [selectedFloor, setSelectedFloor] = useState('');
   const [selectedType, setSelectedType] = useState('');
   const [availableOnly, setAvailableOnly] = useState(false);
+
+  const studentYearLabel = user?.academicYear
+    ? `${user.academicYear === 1 ? '1st' : user.academicYear === 2 ? '2nd' : user.academicYear === 3 ? '3rd' : '4th'} Year`
+    : user?.year || '1st Year';
 
   useEffect(() => {
     const fetchInitialData = async () => {
@@ -110,7 +118,7 @@ const StudentRooms = () => {
             Available Hostel Rooms
           </h1>
           <p className="text-sm text-slate-500 mt-1">
-            Browse rooms by floor, capacity, facilities, and real-time vacancies.
+            Showing rooms on floors eligible for your batch (<strong className="text-indigo-600 font-semibold">{studentYearLabel}</strong>).
           </p>
         </div>
 
@@ -163,7 +171,7 @@ const StudentRooms = () => {
               onChange={handleHostelChange}
               className="w-full h-10 px-3 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-900 focus:bg-white focus:border-indigo-600 outline-hidden transition-all"
             >
-              <option value="">All Hostel Blocks</option>
+              <option value="">All Eligible Blocks</option>
               {hostels.map((h) => (
                 <option key={h._id} value={h._id}>
                   {h.name} ({h.code})
@@ -180,10 +188,11 @@ const StudentRooms = () => {
               onChange={(e) => setSelectedFloor(e.target.value)}
               className="w-full h-10 px-3 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-900 focus:bg-white focus:border-indigo-600 outline-hidden transition-all"
             >
-              <option value="">All Floors</option>
+              <option value="">All Eligible Floors</option>
               <option value="1">1st Floor</option>
               <option value="2">2nd Floor</option>
               <option value="3">3rd Floor</option>
+              <option value="4">4th Floor</option>
             </select>
           </div>
 
@@ -223,14 +232,14 @@ const StudentRooms = () => {
         <div className="py-20 flex flex-col items-center justify-center gap-3">
           <Spinner size="lg" />
           <p className="text-xs text-slate-500 font-medium animate-pulse">
-            Fetching room availability from database...
+            Fetching eligible rooms from database...
           </p>
         </div>
       ) : rooms.length === 0 ? (
         <div className="p-12 bg-white border border-dashed border-slate-200 rounded-2xl text-center space-y-2">
-          <p className="text-base font-bold text-slate-800">No rooms match your filter criteria</p>
+          <p className="text-base font-bold text-slate-800">No rooms match your batch and filter criteria</p>
           <p className="text-xs text-slate-500">
-            Try choosing a different hostel block or removing specific filter conditions.
+            Rooms shown are restricted to your academic batch ({studentYearLabel}) and configured floor rules.
           </p>
           <div className="pt-2">
             <Button size="sm" variant="secondary" onClick={handleResetFilters}>
@@ -246,13 +255,19 @@ const StudentRooms = () => {
                 ? room.availableBeds
                 : Math.max(0, room.capacity - (room.occupied || 0));
 
-            const isAvailable = room.status === 'Available' && availableBeds > 0;
+            const isAvailable = room.status === 'Available' && availableBeds > 0 && !room.isYearIncompatible;
+
+            const occYearLabel = room.occupantAcademicYear
+              ? `${room.occupantAcademicYear === 1 ? '1st' : room.occupantAcademicYear === 2 ? '2nd' : room.occupantAcademicYear === 3 ? '3rd' : '4th'} Year`
+              : null;
 
             return (
               <Card
                 key={room._id}
                 padding="none"
-                className="flex flex-col justify-between overflow-hidden border-slate-200 hover:border-indigo-300 hover:shadow-md transition-all group"
+                className={`flex flex-col justify-between overflow-hidden border-slate-200 hover:shadow-md transition-all group ${
+                  room.isYearIncompatible ? 'opacity-75 bg-slate-50/50' : 'hover:border-indigo-300'
+                }`}
               >
                 <div className="p-5 space-y-3.5">
                   {/* Card Header */}
@@ -271,9 +286,15 @@ const StudentRooms = () => {
                       </p>
                     </div>
 
-                    <Badge variant={isAvailable ? 'success' : 'danger'}>
-                      {isAvailable ? `${availableBeds} Vacant` : 'Full'}
-                    </Badge>
+                    {room.isYearIncompatible ? (
+                      <Badge variant="warning">
+                        {occYearLabel} Batch Only
+                      </Badge>
+                    ) : (
+                      <Badge variant={isAvailable ? 'success' : 'danger'}>
+                        {isAvailable ? `${availableBeds} Vacant` : 'Full'}
+                      </Badge>
+                    )}
                   </div>
 
                   {/* Bed Breakdown & Capacity */}
@@ -293,6 +314,14 @@ const StudentRooms = () => {
                       </span>
                     </div>
                   </div>
+
+                  {/* Same-Year Room Notification if occupied */}
+                  {occYearLabel && (
+                    <div className="flex items-center gap-1.5 text-[11px] font-medium text-slate-600 bg-indigo-50/50 p-2 rounded-lg border border-indigo-100">
+                      <Users className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
+                      <span>Current Residents: <strong>{occYearLabel} Batch</strong></span>
+                    </div>
+                  )}
 
                   {/* Facilities list */}
                   {room.facilities && room.facilities.length > 0 && (
@@ -317,7 +346,9 @@ const StudentRooms = () => {
                 {/* Card Footer */}
                 <div className="p-3.5 bg-slate-50 border-t border-slate-100 flex items-center justify-between">
                   <span className="text-[11px] font-semibold text-slate-500">
-                    Status: <strong className={isAvailable ? 'text-emerald-600' : 'text-rose-600'}>{room.status}</strong>
+                    Status: <strong className={isAvailable ? 'text-emerald-600' : 'text-slate-600'}>
+                      {room.isYearIncompatible ? `Occupied by ${occYearLabel}` : room.status}
+                    </strong>
                   </span>
                   <Link to={`/student/rooms/${room._id}`}>
                     <Button size="sm" variant="secondary" icon={<ArrowRight className="w-3.5 h-3.5" />}>

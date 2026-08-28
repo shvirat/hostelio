@@ -9,40 +9,56 @@ import {
   GraduationCap,
   BadgeCheck,
   AlertCircle,
+  RefreshCw,
 } from 'lucide-react';
 import Badge from '../ui/Badge.jsx';
 import Button from '../ui/Button.jsx';
 import Spinner from '../ui/Spinner.jsx';
 import { getRoomOccupants } from '../../services/api.js';
 
-const RoomOccupantsModal = ({ roomId, roomNumber, onClose }) => {
+const RoomOccupantsModal = ({ isOpen = true, roomId, roomNumber, onClose }) => {
   const [occupants, setOccupants] = useState([]);
   const [room, setRoom] = useState(null);
-  const [isLoading, setIsLoading] = useState(true);
+  const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState(null);
 
-  useEffect(() => {
-    const fetchOccupants = async () => {
-      try {
-        setIsLoading(true);
-        setError(null);
-        const res = await getRoomOccupants(roomId);
-        if (res.data?.success) {
-          setOccupants(res.data.data?.occupants || []);
-          setRoom(res.data.data?.room || null);
-        }
-      } catch (err) {
-        console.error('Failed to load room occupants:', err);
-        setError(err.response?.data?.message || 'Failed to fetch occupants.');
-      } finally {
-        setIsLoading(false);
-      }
-    };
-
-    if (roomId) {
-      fetchOccupants();
+  const fetchOccupants = async () => {
+    if (!roomId) {
+      setIsLoading(false);
+      return;
     }
-  }, [roomId]);
+
+    try {
+      setIsLoading(true);
+      setError(null);
+      const res = await getRoomOccupants(roomId);
+      if (res.data?.success) {
+        setOccupants(res.data.data?.occupants || []);
+        setRoom(res.data.data?.room || null);
+      }
+    } catch (err) {
+      console.error('Failed to load room occupants:', err);
+      setError(err.response?.data?.message || 'Failed to fetch occupants.');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (isOpen && roomId) {
+      fetchOccupants();
+    } else {
+      setOccupants([]);
+      setRoom(null);
+      setIsLoading(false);
+      setError(null);
+    }
+  }, [isOpen, roomId]);
+
+  // If not open or no room id provided, do not render modal overlay
+  if (!isOpen || !roomId) {
+    return null;
+  }
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs">
@@ -55,17 +71,17 @@ const RoomOccupantsModal = ({ roomId, roomNumber, onClose }) => {
             </div>
             <div>
               <h3 className="text-base font-bold text-slate-900">
-                Room {roomNumber || room?.roomNumber} Occupants
+                Room {roomNumber || room?.roomNumber || '—'} Occupants
               </h3>
               <p className="text-[11px] text-slate-500">
-                {room?.hostel?.name || 'Hostel Block'} • Floor {room?.floor || '—'}
+                {room?.hostel?.name || 'Hostel Block'} • Floor {room?.floor !== undefined ? room.floor : '—'}
               </p>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100"
+            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
@@ -81,13 +97,13 @@ const RoomOccupantsModal = ({ roomId, roomNumber, onClose }) => {
             <div>
               <span className="text-[10px] uppercase text-slate-400 font-bold">Occupied</span>
               <p className="font-extrabold text-indigo-600 text-sm mt-0.5">
-                {room.occupied || occupants.length} Residents
+                {room.occupied !== undefined ? room.occupied : occupants.length} Residents
               </p>
             </div>
             <div>
               <span className="text-[10px] uppercase text-slate-400 font-bold">Vacant</span>
               <p className="font-extrabold text-emerald-600 text-sm mt-0.5">
-                {Math.max(0, room.capacity - (room.occupied || occupants.length))} Beds
+                {Math.max(0, (room.capacity || 0) - ((room.occupied !== undefined ? room.occupied : occupants.length) || 0))} Beds
               </p>
             </div>
           </div>
@@ -95,9 +111,19 @@ const RoomOccupantsModal = ({ roomId, roomNumber, onClose }) => {
 
         {/* Error Alert */}
         {error && (
-          <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-xs text-rose-800 flex items-center gap-2">
-            <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
-            <span>{error}</span>
+          <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-xs text-rose-800 flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+              <span>{error}</span>
+            </div>
+            <button
+              type="button"
+              onClick={fetchOccupants}
+              className="text-xs font-bold text-rose-700 hover:underline flex items-center gap-1 cursor-pointer"
+            >
+              <RefreshCw className="w-3.5 h-3.5" />
+              <span>Retry</span>
+            </button>
           </div>
         )}
 
@@ -105,7 +131,9 @@ const RoomOccupantsModal = ({ roomId, roomNumber, onClose }) => {
         {isLoading ? (
           <div className="py-12 flex flex-col items-center justify-center gap-2">
             <Spinner size="md" />
-            <p className="text-xs text-slate-500 font-medium">Checking room resident roster...</p>
+            <p className="text-xs text-slate-500 font-medium animate-pulse">
+              Checking room resident roster...
+            </p>
           </div>
         ) : occupants.length === 0 ? (
           <div className="py-8 text-center space-y-2 bg-slate-50 rounded-2xl border border-dashed border-slate-200 p-6">
@@ -135,7 +163,7 @@ const RoomOccupantsModal = ({ roomId, roomNumber, onClose }) => {
                       <p className="text-slate-500 text-[11px] flex items-center gap-1.5">
                         <GraduationCap className="w-3.5 h-3.5 text-indigo-600" />
                         <span>
-                          {student.studentId} • {student.course || 'Student'} ({student.year})
+                          {student.studentId || '—'} • {student.course || 'Student'} ({student.year || `${student.academicYear || 1}st Year`})
                         </span>
                       </p>
                       <div className="pt-1 flex flex-wrap items-center gap-3 text-[10px] text-slate-500">

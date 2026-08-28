@@ -11,6 +11,8 @@ const defaultSeedHostels = [
     code: 'ARY-H1',
     gender: 'male',
     type: 'Boys',
+    allowedYears: [1, 2, 3, 4],
+    floorRules: [],
     location: 'North Campus, Engineering Enclave',
     description: 'Premier engineering hostel with modern amenities, study lounges, and solar water heating.',
     totalRooms: 12,
@@ -24,6 +26,8 @@ const defaultSeedHostels = [
     code: 'GAR-H2',
     gender: 'female',
     type: 'Girls',
+    allowedYears: [1, 2, 3, 4],
+    floorRules: [],
     location: 'South Campus, Academic Block B',
     description: 'Secure and comfortable residential hall with dedicated reading rooms and indoor recreational space.',
     totalRooms: 10,
@@ -37,6 +41,8 @@ const defaultSeedHostels = [
     code: 'KAL-H3',
     gender: 'male',
     type: 'Boys',
+    allowedYears: [1, 2, 3, 4],
+    floorRules: [],
     location: 'West Campus, Research Wing',
     description: 'Postgraduate student residence featuring private and twin suites.',
     totalRooms: 8,
@@ -48,7 +54,7 @@ const defaultSeedHostels = [
 ];
 
 /**
- * Seed initial development data and safely sync gender fields on existing records
+ * Seed initial development data and safely sync gender and academicYear fields on existing records
  */
 export const seedInitialDataIfEmpty = async () => {
   try {
@@ -60,7 +66,7 @@ export const seedInitialDataIfEmpty = async () => {
       hostels = await Hostel.find();
       console.log(`✅ Seeded ${hostels.length} hostels.`);
     } else {
-      // Immediate database migration: ensure all existing hostels have correct gender
+      // Immediate database migration: ensure all existing hostels have correct gender and allowedYears
       await Hostel.updateMany(
         { type: 'Girls', $or: [{ gender: { $exists: false } }, { gender: null }, { gender: '' }] },
         { $set: { gender: 'female' } }
@@ -68,6 +74,10 @@ export const seedInitialDataIfEmpty = async () => {
       await Hostel.updateMany(
         { type: { $in: ['Boys', 'Co-ed'] }, $or: [{ gender: { $exists: false } }, { gender: null }, { gender: '' }] },
         { $set: { gender: 'male' } }
+      );
+      await Hostel.updateMany(
+        { $or: [{ allowedYears: { $exists: false } }, { allowedYears: null }, { allowedYears: { $size: 0 } }] },
+        { $set: { allowedYears: [1, 2, 3, 4] } }
       );
     }
 
@@ -98,54 +108,87 @@ export const seedInitialDataIfEmpty = async () => {
         passwordHash: wardenHash,
         passwordSalt: wardenSalt,
         role: 'warden',
-        phone: '+91 98765 11223',
-        assignedHostel: hostels[0]._id, // Assigned to Aryabhata Hall
+        phone: '+91 98765 00002',
+        assignedHostel: hostels[0]._id,
         status: 'Active',
       });
     }
 
-    // 4. Sync Students Gender & Seed Sample Students
+    // 4. Safe sync of academicYear on existing student accounts
     await User.updateMany(
-      { role: 'student', $or: [{ gender: { $exists: false } }, { gender: null }, { gender: '' }] },
-      { $set: { gender: 'male' } }
+      { role: 'student', year: '1st Year', academicYear: { $exists: false } },
+      { $set: { academicYear: 1 } }
+    );
+    await User.updateMany(
+      { role: 'student', year: '2nd Year', academicYear: { $exists: false } },
+      { $set: { academicYear: 2 } }
+    );
+    await User.updateMany(
+      { role: 'student', year: '3rd Year', academicYear: { $exists: false } },
+      { $set: { academicYear: 3 } }
+    );
+    await User.updateMany(
+      { role: 'student', year: '4th Year', academicYear: { $exists: false } },
+      { $set: { academicYear: 4 } }
+    );
+    await User.updateMany(
+      { role: 'student', academicYear: { $exists: false } },
+      { $set: { academicYear: 1 } }
     );
 
+    // 5. Check Seed Students
     const studentCount = await User.countDocuments({ role: 'student' });
     if (studentCount === 0) {
-      console.log('🌱 Creating sample Student account: rahul.sharma@hostelio.edu / Student@1234');
-      const { hash: studentHash, salt: studentSalt } = hashPassword('Student@1234');
+      console.log('🌱 Creating initial development student accounts...');
+      const { hash: stuHash, salt: stuSalt } = hashPassword('Student@1234');
+
       await User.create({
         name: 'Rahul Sharma',
         email: 'rahul.sharma@hostelio.edu',
-        passwordHash: studentHash,
-        passwordSalt: studentSalt,
+        passwordHash: stuHash,
+        passwordSalt: stuSalt,
         role: 'student',
         gender: 'male',
-        studentId: '22BCE1042',
+        studentId: '23BCE1042',
         phone: '+91 98765 43210',
-        course: 'B.Tech Computer Science & Engg.',
-        year: '3rd Year',
+        course: 'B.Tech Computer Science',
+        academicYear: 2,
+        year: '2nd Year',
         status: 'Active',
       });
 
-      console.log('🌱 Creating sample Female Student account: priya.patel@hostelio.edu / Student@1234');
-      const { hash: femaleHash, salt: femaleSalt } = hashPassword('Student@1234');
       await User.create({
         name: 'Priya Patel',
         email: 'priya.patel@hostelio.edu',
-        passwordHash: femaleHash,
-        passwordSalt: femaleSalt,
+        passwordHash: stuHash,
+        passwordSalt: stuSalt,
         role: 'student',
         gender: 'female',
+        studentId: '23BEE1015',
+        phone: '+91 98765 43211',
+        course: 'B.Tech Electrical Engineering',
+        academicYear: 1,
+        year: '1st Year',
+        status: 'Active',
+      });
+
+      await User.create({
+        name: 'Aman Gupta',
+        email: 'aman.gupta@hostelio.edu',
+        passwordHash: stuHash,
+        passwordSalt: stuSalt,
+        role: 'student',
+        gender: 'male',
         studentId: '22BCE1099',
         phone: '+91 98765 43219',
         course: 'B.Tech Information Technology',
+        academicYear: 3,
         year: '3rd Year',
         status: 'Active',
       });
     }
 
-    // 5. Check Rooms
+    // 6. Check Rooms
     const roomCount = await Room.countDocuments();
     if (roomCount === 0 && hostels.length > 0) {
       console.log('🌱 Auto-seeding initial development rooms across hostels...');
@@ -160,8 +203,8 @@ export const seedInitialDataIfEmpty = async () => {
             floor: 1,
             roomType: 'Single',
             capacity: 1,
-            occupied: 1,
-            status: 'Full',
+            occupied: 0,
+            status: 'Available',
             facilities: ['High-speed Wi-Fi', 'Attached Washroom', 'Air Conditioning', 'Study Desk'],
             pricePerSemester: 35000,
           },
@@ -171,7 +214,7 @@ export const seedInitialDataIfEmpty = async () => {
             floor: 1,
             roomType: 'Double',
             capacity: 2,
-            occupied: 1,
+            occupied: 0,
             status: 'Available',
             facilities: ['High-speed Wi-Fi', 'Attached Balcony', 'Study Desks', 'Cupboard'],
             pricePerSemester: 26000,
@@ -194,7 +237,7 @@ export const seedInitialDataIfEmpty = async () => {
             floor: 2,
             roomType: 'Triple',
             capacity: 3,
-            occupied: 2,
+            occupied: 0,
             status: 'Available',
             facilities: ['High-speed Wi-Fi', 'Attached Balcony', 'Individual Lockers'],
             pricePerSemester: 20000,
@@ -205,8 +248,8 @@ export const seedInitialDataIfEmpty = async () => {
             floor: 2,
             roomType: 'Four-Bed',
             capacity: 4,
-            occupied: 4,
-            status: 'Full',
+            occupied: 0,
+            status: 'Available',
             facilities: ['High-speed Wi-Fi', 'Individual Lockers', 'Reading Lamp'],
             pricePerSemester: 16000,
           },
@@ -233,7 +276,7 @@ export const seedInitialDataIfEmpty = async () => {
 };
 
 /**
- * @desc    Get all hostels (Gender-filtered for authenticated students)
+ * @desc    Get all hostels (Filtered by Gender & Academic Year for authenticated students)
  * @route   GET /api/hostels
  * @access  Public / Protected (Optional token)
  */
@@ -243,14 +286,20 @@ export const getHostels = async (req, res, next) => {
 
     const query = {};
 
-    // GENDER FILTERING FOR STUDENTS:
+    // GENDER, ACADEMIC YEAR & STATUS FILTERING FOR STUDENTS:
     if (req.user && req.user.role === 'student') {
       const studentGender = (req.user.gender || 'male').toLowerCase();
+      const studentYear = Number(req.user.academicYear) || (req.user.year?.includes('2') ? 2 : req.user.year?.includes('3') ? 3 : req.user.year?.includes('4') ? 4 : 1);
+
       if (studentGender === 'female') {
         query.$or = [{ gender: 'female' }, { type: 'Girls' }];
       } else {
         query.$or = [{ gender: 'male' }, { type: 'Boys' }, { type: 'Co-ed' }, { gender: { $exists: false } }];
       }
+
+      // Filter by Allowed Academic Years and Active Status
+      query.allowedYears = { $in: [studentYear] };
+      query.status = 'Active';
     }
 
     const hostels = await Hostel.find(query).sort({ createdAt: -1 });
@@ -285,7 +334,7 @@ export const getHostels = async (req, res, next) => {
 };
 
 /**
- * @desc    Get single hostel by ID (Enforces student gender matching)
+ * @desc    Get single hostel by ID (Enforces student gender, year, and status eligibility)
  * @route   GET /api/hostels/:id
  * @access  Public / Protected
  */
@@ -297,20 +346,38 @@ export const getHostelById = async (req, res, next) => {
       return res.status(404).json(ApiResponse.error('Hostel not found', null));
     }
 
-    // STRICT GENDER MATCH CHECK FOR STUDENTS:
+    // STRICT ELIGIBILITY CHECK FOR STUDENTS:
     if (req.user && req.user.role === 'student') {
+      if (hostel.status !== 'Active') {
+        return res.status(403).json(
+          ApiResponse.error(
+            `Access denied: This hostel is currently marked as '${hostel.status}' and is not accepting room applications.`,
+            null
+          )
+        );
+      }
+
       const studentGender = (req.user.gender || 'male').toLowerCase();
+      const studentYear = Number(req.user.academicYear) || 1;
       const hostelGender = (hostel.gender || (hostel.type === 'Girls' ? 'female' : 'male')).toLowerCase();
+      const allowedYears = hostel.allowedYears && hostel.allowedYears.length > 0 ? hostel.allowedYears : [1, 2, 3, 4];
 
       if (studentGender !== hostelGender) {
-        return res
-          .status(403)
-          .json(
-            ApiResponse.error(
-              'Access denied: You are not eligible to view this hostel due to gender residence policy.',
-              null
-            )
-          );
+        return res.status(403).json(
+          ApiResponse.error(
+            'Access denied: You are not eligible to view this hostel due to gender residence policy.',
+            null
+          )
+        );
+      }
+
+      if (!allowedYears.includes(studentYear)) {
+        return res.status(403).json(
+          ApiResponse.error(
+            `Access denied: This hostel does not accept ${studentYear === 1 ? '1st' : studentYear === 2 ? '2nd' : studentYear === 3 ? '3rd' : '4th'} Year students.`,
+            null
+          )
+        );
       }
     }
 
@@ -342,7 +409,7 @@ export const getHostelById = async (req, res, next) => {
  */
 export const createHostel = async (req, res, next) => {
   try {
-    const { name, code, gender, type, location, description, amenities, status } = req.body;
+    const { name, code, gender, allowedYears, floorRules, type, location, description, amenities, status } = req.body;
 
     if (!name || !code) {
       return res
@@ -361,10 +428,32 @@ export const createHostel = async (req, res, next) => {
         .json(ApiResponse.error(`A hostel with code '${code}' already exists`, null));
     }
 
+    // Parse allowedYears
+    let parsedAllowedYears = [1, 2, 3, 4];
+    if (Array.isArray(allowedYears) && allowedYears.length > 0) {
+      parsedAllowedYears = allowedYears.map(Number).filter(n => [1, 2, 3, 4].includes(n));
+      if (parsedAllowedYears.length === 0) parsedAllowedYears = [1, 2, 3, 4];
+    }
+
+    // Parse floorRules (cannot expand beyond hostel allowedYears)
+    let parsedFloorRules = [];
+    if (Array.isArray(floorRules)) {
+      parsedFloorRules = floorRules
+        .filter(r => r && r.floor !== undefined)
+        .map(r => ({
+          floor: Number(r.floor),
+          allowedYears: Array.isArray(r.allowedYears)
+            ? r.allowedYears.map(Number).filter(y => parsedAllowedYears.includes(y))
+            : [],
+        }));
+    }
+
     const newHostel = await Hostel.create({
       name: name.trim(),
       code: code.toUpperCase().trim(),
       gender: hostelGender,
+      allowedYears: parsedAllowedYears,
+      floorRules: parsedFloorRules,
       type: hostelGender === 'female' ? 'Girls' : 'Boys',
       location: location ? location.trim() : 'Main Campus',
       description: description ? description.trim() : '',
@@ -388,7 +477,7 @@ export const createHostel = async (req, res, next) => {
 };
 
 /**
- * @desc    Update hostel details (Admin only)
+ * @desc    Update hostel details & eligibility (Admin only)
  * @route   PATCH /api/hostels/:id
  * @access  Private (Admin)
  */
@@ -400,7 +489,7 @@ export const updateHostel = async (req, res, next) => {
       return res.status(404).json(ApiResponse.error('Hostel not found', null));
     }
 
-    const { name, gender, type, location, description, amenities, status } = req.body;
+    const { name, gender, allowedYears, floorRules, type, location, description, amenities, status } = req.body;
 
     // Consequential Gender Change Protection
     if (gender && gender !== hostel.gender) {
@@ -430,6 +519,24 @@ export const updateHostel = async (req, res, next) => {
     if (description !== undefined) hostel.description = description.trim();
     if (Array.isArray(amenities)) hostel.amenities = amenities;
     if (status) hostel.status = status;
+
+    if (Array.isArray(allowedYears) && allowedYears.length > 0) {
+      const parsed = allowedYears.map(Number).filter(n => [1, 2, 3, 4].includes(n));
+      if (parsed.length > 0) {
+        hostel.allowedYears = parsed;
+      }
+    }
+
+    if (Array.isArray(floorRules)) {
+      hostel.floorRules = floorRules
+        .filter(r => r && r.floor !== undefined)
+        .map(r => ({
+          floor: Number(r.floor),
+          allowedYears: Array.isArray(r.allowedYears)
+            ? r.allowedYears.map(Number).filter(y => hostel.allowedYears.includes(y))
+            : [],
+        }));
+    }
 
     await hostel.save();
 

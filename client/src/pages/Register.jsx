@@ -50,6 +50,14 @@ const Register = () => {
 
     setIsLoading(true);
 
+    const yearNumberMap = {
+      '1st Year': 1,
+      '2nd Year': 2,
+      '3rd Year': 3,
+      '4th Year': 4,
+    };
+    const academicYearNum = yearNumberMap[formData.year] || 1;
+
     try {
       await register({
         name: formData.name,
@@ -58,6 +66,7 @@ const Register = () => {
         studentId: formData.studentId,
         phone: formData.phone,
         course: formData.course,
+        academicYear: academicYearNum,
         year: formData.year,
         password: formData.password,
       });

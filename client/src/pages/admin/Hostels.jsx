@@ -11,17 +11,38 @@ import {
   X,
   UserCheck,
   RefreshCw,
+  Layers,
+  GraduationCap,
+  Zap,
+  DoorOpen,
 } from 'lucide-react';
 import Card from '../../components/ui/Card.jsx';
 import Badge from '../../components/ui/Badge.jsx';
 import Button from '../../components/ui/Button.jsx';
 import Input from '../../components/ui/Input.jsx';
 import Spinner from '../../components/ui/Spinner.jsx';
-import { getHostels, createHostel, updateHostel, deleteHostel, getAdminWardens } from '../../services/api.js';
+import ManageFloorsModal from '../../components/hostels/ManageFloorsModal.jsx';
+import BulkRoomGeneratorModal from '../../components/rooms/BulkRoomGeneratorModal.jsx';
+import {
+  getHostels,
+  createHostel,
+  updateHostel,
+  deleteHostel,
+  getAdminWardens,
+  getRooms,
+} from '../../services/api.js';
+
+const ACADEMIC_YEARS = [
+  { value: 1, label: '1st Year' },
+  { value: 2, label: '2nd Year' },
+  { value: 3, label: '3rd Year' },
+  { value: 4, label: '4th Year' },
+];
 
 const AdminHostels = () => {
   const [hostels, setHostels] = useState([]);
   const [wardens, setWardens] = useState([]);
+  const [rooms, setRooms] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
 
@@ -31,11 +52,21 @@ const AdminHostels = () => {
   const [modalLoading, setModalLoading] = useState(false);
   const [modalError, setModalError] = useState(null);
 
+  // Manage Floors Modal State
+  const [selectedHostelForFloors, setSelectedHostelForFloors] = useState(null);
+
+  // Bulk Generator Modal State
+  const [isBulkGeneratorOpen, setIsBulkGeneratorOpen] = useState(false);
+  const [bulkGenDefaultHostel, setBulkGenDefaultHostel] = useState('');
+  const [bulkGenDefaultFloor, setBulkGenDefaultFloor] = useState(1);
+
   // Form State
   const [formData, setFormData] = useState({
     name: '',
     code: '',
     gender: 'male',
+    allowedYears: [1, 2, 3, 4],
+    floorRules: [],
     location: 'Main Campus',
     description: '',
     status: 'Active',
@@ -45,9 +76,10 @@ const AdminHostels = () => {
   const fetchData = async () => {
     try {
       setIsLoading(true);
-      const [hostelsRes, wardensRes] = await Promise.all([
+      const [hostelsRes, wardensRes, roomsRes] = await Promise.all([
         getHostels(),
         getAdminWardens(),
+        getRooms(),
       ]);
 
       if (hostelsRes.data?.success) {
@@ -56,8 +88,11 @@ const AdminHostels = () => {
       if (wardensRes.data?.success) {
         setWardens(wardensRes.data.data?.wardens || []);
       }
+      if (roomsRes.data?.success) {
+        setRooms(roomsRes.data.data?.rooms || []);
+      }
     } catch (err) {
-      console.error('Failed to load hostels/wardens:', err);
+      console.error('Failed to load hostels/wardens/rooms:', err);
     } finally {
       setIsLoading(false);
     }
@@ -73,6 +108,8 @@ const AdminHostels = () => {
       name: '',
       code: '',
       gender: 'male',
+      allowedYears: [1, 2, 3, 4],
+      floorRules: [],
       location: 'Main Campus',
       description: '',
       status: 'Active',
@@ -88,6 +125,8 @@ const AdminHostels = () => {
       name: hostel.name || '',
       code: hostel.code || '',
       gender: hostel.gender || (hostel.type === 'Girls' ? 'female' : 'male'),
+      allowedYears: hostel.allowedYears && hostel.allowedYears.length > 0 ? hostel.allowedYears : [1, 2, 3, 4],
+      floorRules: Array.isArray(hostel.floorRules) ? hostel.floorRules : [],
       location: hostel.location || 'Main Campus',
       description: hostel.description || '',
       status: hostel.status || 'Active',
@@ -105,6 +144,44 @@ const AdminHostels = () => {
     setModalError(null);
   };
 
+  const toggleAllowedYear = (year) => {
+    const current = formData.allowedYears || [];
+    let updated;
+    if (current.includes(year)) {
+      if (current.length === 1) {
+        setModalError('At least one academic year must be allowed for the hostel.');
+        return;
+      }
+      updated = current.filter((y) => y !== year);
+    } else {
+      updated = [...current, year].sort((a, b) => a - b);
+    }
+    setFormData({
+      ...formData,
+      allowedYears: updated,
+      floorRules: (formData.floorRules || []).map((r) => ({
+        ...r,
+        allowedYears: r.allowedYears.filter((y) => updated.includes(y)),
+      })),
+    });
+  };
+
+  const updateFloorRule = (floorNum, customYears) => {
+    const existing = formData.floorRules || [];
+    const index = existing.findIndex((r) => r.floor === floorNum);
+
+    let updated;
+    if (!customYears || customYears.length === 0) {
+      updated = existing.filter((r) => r.floor !== floorNum);
+    } else if (index >= 0) {
+      updated = existing.map((r) => (r.floor === floorNum ? { floor: floorNum, allowedYears: customYears } : r));
+    } else {
+      updated = [...existing, { floor: floorNum, allowedYears: customYears }];
+    }
+
+    setFormData({ ...formData, floorRules: updated });
+  };
+
   const handleFormSubmit = async (e) => {
     e.preventDefault();
     setModalLoading(true);
@@ -114,6 +191,8 @@ const AdminHostels = () => {
       name: formData.name,
       code: formData.code,
       gender: formData.gender,
+      allowedYears: formData.allowedYears,
+      floorRules: formData.floorRules,
       type: formData.gender === 'female' ? 'Girls' : 'Boys',
       location: formData.location,
       description: formData.description,
@@ -152,6 +231,12 @@ const AdminHostels = () => {
     }
   };
 
+  const handleOpenBulkGeneratorFromFloors = (hostelId, floorNum) => {
+    setBulkGenDefaultHostel(hostelId);
+    setBulkGenDefaultFloor(floorNum || 1);
+    setIsBulkGeneratorOpen(true);
+  };
+
   const filteredHostels = hostels.filter((h) => {
     return (
       h.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -159,6 +244,11 @@ const AdminHostels = () => {
       (h.location && h.location.toLowerCase().includes(searchTerm.toLowerCase()))
     );
   });
+
+  const formatYearsLabel = (years) => {
+    if (!years || years.length === 0 || years.length === 4) return 'All Batches (1st - 4th)';
+    return years.map((y) => `${y === 1 ? '1st' : y === 2 ? '2nd' : y === 3 ? '3rd' : '4th'}`).join(' • ') + ' Year';
+  };
 
   return (
     <div className="space-y-6 w-full">
@@ -173,7 +263,7 @@ const AdminHostels = () => {
             Hostel Blocks Directory
           </h1>
           <p className="text-sm text-slate-500 mt-1">
-            Create, update, and manage campus residential blocks, gender policies, and assigned wardens.
+            Configure residential blocks, manage floor layouts, and generate rooms in bulk.
           </p>
         </div>
 
@@ -185,6 +275,18 @@ const AdminHostels = () => {
           >
             <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin text-indigo-600' : ''}`} />
           </button>
+          <Button
+            size="md"
+            variant="secondary"
+            icon={<Zap className="w-4 h-4 text-amber-500" />}
+            onClick={() => {
+              setBulkGenDefaultHostel(hostels[0]?._id || '');
+              setBulkGenDefaultFloor(1);
+              setIsBulkGeneratorOpen(true);
+            }}
+          >
+            Bulk Floor Generator
+          </Button>
           <Button size="md" variant="primary" icon={<Plus className="w-4 h-4" />} onClick={openCreateModal}>
             Add New Hostel
           </Button>
@@ -224,8 +326,9 @@ const AdminHostels = () => {
                 <tr className="bg-slate-50/80 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
                   <th className="py-3.5 px-4 sm:px-6">Hostel Name & Code</th>
                   <th className="py-3.5 px-4">Gender Policy</th>
+                  <th className="py-3.5 px-4">Eligible Academic Years</th>
+                  <th className="py-3.5 px-4">Floors & Capacity</th>
                   <th className="py-3.5 px-4">Assigned Warden</th>
-                  <th className="py-3.5 px-4">Rooms / Capacity</th>
                   <th className="py-3.5 px-4">Status</th>
                   <th className="py-3.5 px-4 sm:px-6 text-right">Actions</th>
                 </tr>
@@ -262,24 +365,44 @@ const AdminHostels = () => {
                       </td>
 
                       <td className="py-4 px-4">
-                        {assignedWarden ? (
-                          <div className="flex items-center gap-2">
-                            <UserCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                            <div>
-                              <p className="font-bold text-slate-900">{assignedWarden.name}</p>
-                              <p className="text-[10px] text-slate-500">{assignedWarden.email}</p>
-                            </div>
-                          </div>
-                        ) : (
-                          <span className="text-[11px] text-slate-400 italic">No Warden Assigned</span>
+                        <div className="flex items-center gap-1.5">
+                          <GraduationCap className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
+                          <span className="font-semibold text-slate-800">
+                            {formatYearsLabel(hostel.allowedYears)}
+                          </span>
+                        </div>
+                        {hostel.floorRules?.length > 0 && (
+                          <p className="text-[10px] text-slate-400 mt-0.5">
+                            {hostel.floorRules.length} floor-specific rule(s)
+                          </p>
                         )}
                       </td>
 
                       <td className="py-4 px-4">
-                        <p className="font-bold text-slate-900">{hostel.totalRooms || 0} Rooms</p>
-                        <p className="text-[11px] text-slate-500">
-                          {hostel.occupiedBeds || 0} / {hostel.totalCapacity || 0} Beds Occupied
-                        </p>
+                        <div className="space-y-1">
+                          <p className="font-bold text-slate-900">
+                            {hostel.totalRooms || 0} Rooms • {hostel.totalCapacity || 0} Beds
+                          </p>
+                          <button
+                            type="button"
+                            onClick={() => setSelectedHostelForFloors(hostel)}
+                            className="inline-flex items-center gap-1 text-[11px] font-bold text-indigo-600 hover:text-indigo-800 cursor-pointer"
+                          >
+                            <Layers className="w-3 h-3" />
+                            <span>Manage Floors & Layout</span>
+                          </button>
+                        </div>
+                      </td>
+
+                      <td className="py-4 px-4">
+                        {assignedWarden ? (
+                          <div className="flex items-center gap-1.5 text-xs text-slate-800">
+                            <UserCheck className="w-3.5 h-3.5 text-emerald-600" />
+                            <span className="font-semibold">{assignedWarden.name}</span>
+                          </div>
+                        ) : (
+                          <span className="text-slate-400 italic text-[11px]">Unassigned</span>
+                        )}
                       </td>
 
                       <td className="py-4 px-4">
@@ -289,7 +412,15 @@ const AdminHostels = () => {
                       </td>
 
                       <td className="py-4 px-4 sm:px-6 text-right">
-                        <div className="flex items-center justify-end gap-2">
+                        <div className="flex items-center justify-end gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => setSelectedHostelForFloors(hostel)}
+                            className="p-1.5 rounded-lg text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 transition-colors cursor-pointer"
+                            title="Manage Floors"
+                          >
+                            <Layers className="w-4 h-4" />
+                          </button>
                           <button
                             type="button"
                             onClick={() => openEditModal(hostel)}
@@ -317,18 +448,39 @@ const AdminHostels = () => {
         </Card>
       )}
 
+      {/* Manage Floors Modal */}
+      <ManageFloorsModal
+        isOpen={!!selectedHostelForFloors}
+        onClose={() => setSelectedHostelForFloors(null)}
+        hostel={selectedHostelForFloors}
+        rooms={rooms}
+        onOpenBulkGenerator={handleOpenBulkGeneratorFromFloors}
+      />
+
+      {/* Bulk Room Generator Modal */}
+      <BulkRoomGeneratorModal
+        isOpen={isBulkGeneratorOpen}
+        onClose={() => setIsBulkGeneratorOpen(false)}
+        hostels={hostels}
+        defaultHostelId={bulkGenDefaultHostel}
+        defaultFloor={bulkGenDefaultFloor}
+        onSuccess={async () => {
+          await fetchData();
+        }}
+      />
+
       {/* Create / Edit Modal Dialog */}
       {isModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs">
-          <div className="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 space-y-4 max-h-[90vh] overflow-y-auto">
+          <div className="bg-white rounded-3xl max-w-xl w-full p-6 sm:p-7 shadow-2xl border border-slate-200 space-y-4 max-h-[92vh] overflow-y-auto">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <h2 className="text-lg font-bold text-slate-900">
-                {editingHostel ? 'Edit Hostel Block' : 'Add New Hostel Block'}
+                {editingHostel ? 'Edit Hostel & Eligibility' : 'Add New Hostel Block'}
               </h2>
               <button
                 type="button"
                 onClick={closeModal}
-                className="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100"
+                className="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -370,6 +522,122 @@ const AdminHostels = () => {
                     <option value="male">Male (Boys Hostel)</option>
                     <option value="female">Female (Girls Hostel)</option>
                   </select>
+                </div>
+              </div>
+
+              {/* HOSTEL ELIGIBLE ACADEMIC YEARS CHECKBOXES */}
+              <div className="p-4 bg-indigo-50/50 rounded-2xl border border-indigo-100 space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <label className="block font-bold text-slate-900 text-xs flex items-center gap-1.5">
+                    <GraduationCap className="w-4 h-4 text-indigo-600" />
+                    <span>Eligible Student Academic Years</span>
+                  </label>
+                  <span className="text-[11px] text-indigo-700 font-semibold">
+                    {formData.allowedYears?.length} of 4 Years Selected
+                  </span>
+                </div>
+                <p className="text-[11px] text-slate-500">
+                  Select which academic batches are permitted to apply for rooms in this hostel block.
+                </p>
+
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
+                  {ACADEMIC_YEARS.map((y) => {
+                    const isChecked = formData.allowedYears?.includes(y.value);
+                    return (
+                      <label
+                        key={y.value}
+                        className={`flex items-center gap-2 p-2.5 rounded-xl border cursor-pointer transition-all ${
+                          isChecked
+                            ? 'bg-indigo-600 text-white border-indigo-600 shadow-2xs'
+                            : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+                        }`}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={isChecked}
+                          onChange={() => toggleAllowedYear(y.value)}
+                          className="sr-only"
+                        />
+                        <span className="font-bold text-xs">{y.label}</span>
+                      </label>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* OPTIONAL FLOOR-SPECIFIC ELIGIBILITY RULES */}
+              <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-3">
+                <div className="flex items-center justify-between">
+                  <h4 className="font-bold text-slate-900 text-xs flex items-center gap-1.5">
+                    <Layers className="w-3.5 h-3.5 text-indigo-600" />
+                    <span>Optional Floor-Specific Rules</span>
+                  </h4>
+                  <span className="text-[10px] text-slate-400">Defaults to Hostel Eligibility</span>
+                </div>
+                <p className="text-[11px] text-slate-500">
+                  Floors inherit hostel eligibility by default. Optionally restrict specific floors to single batches.
+                </p>
+
+                <div className="space-y-2">
+                  {[1, 2, 3, 4].map((fl) => {
+                    const rule = formData.floorRules?.find((r) => r.floor === fl);
+                    const isCustom = !!(rule && rule.allowedYears && rule.allowedYears.length > 0);
+
+                    return (
+                      <div
+                        key={fl}
+                        className="p-2.5 bg-white rounded-xl border border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+                      >
+                        <div className="flex items-center gap-2">
+                          <span className="w-5 h-5 rounded-md bg-slate-100 text-slate-700 font-bold flex items-center justify-center text-[10px]">
+                            {fl}
+                          </span>
+                          <span className="font-bold text-slate-800">Floor {fl}</span>
+                        </div>
+
+                        <div className="flex items-center gap-2">
+                          <select
+                            value={isCustom ? 'custom' : 'inherit'}
+                            onChange={(e) => {
+                              if (e.target.value === 'inherit') {
+                                updateFloorRule(fl, null);
+                              } else {
+                                updateFloorRule(fl, [formData.allowedYears?.[0] || 1]);
+                              }
+                            }}
+                            className="h-8 px-2 bg-slate-50 border border-slate-200 rounded-lg text-[11px] font-medium text-slate-700"
+                          >
+                            <option value="inherit">Same as Hostel</option>
+                            <option value="custom">Custom Year Restriction</option>
+                          </select>
+
+                          {isCustom && (
+                            <div className="flex items-center gap-1">
+                              {formData.allowedYears?.map((y) => {
+                                const selected = rule?.allowedYears?.includes(y);
+                                return (
+                                  <button
+                                    type="button"
+                                    key={y}
+                                    onClick={() => {
+                                      const cur = rule?.allowedYears || [];
+                                      const next = cur.includes(y) ? cur.filter((x) => x !== y) : [...cur, y];
+                                      updateFloorRule(fl, next.length > 0 ? next : [y]);
+                                    }}
+                                    className={`px-2 py-1 rounded-md text-[10px] font-bold cursor-pointer transition-all ${
+                                      selected ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-600'
+                                    }`}
+                                  >
+                                    {y}Y
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
 

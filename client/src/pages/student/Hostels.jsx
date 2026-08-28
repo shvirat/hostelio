@@ -14,6 +14,7 @@ import {
   Info,
   AlertCircle,
   Power,
+  GraduationCap,
 } from 'lucide-react';
 import Card from '../../components/ui/Card.jsx';
 import Badge from '../../components/ui/Badge.jsx';
@@ -64,6 +65,14 @@ const StudentHostels = () => {
   });
 
   const isFemale = user?.gender === 'female';
+  const studentYearLabel = user?.academicYear
+    ? `${user.academicYear === 1 ? '1st' : user.academicYear === 2 ? '2nd' : user.academicYear === 3 ? '3rd' : '4th'} Year`
+    : user?.year || '1st Year';
+
+  const formatAllowedYears = (years) => {
+    if (!years || years.length === 0 || years.length === 4) return 'All Batches (1st - 4th Year)';
+    return years.map((y) => `${y === 1 ? '1st' : y === 2 ? '2nd' : y === 3 ? '3rd' : '4th'}`).join(', ') + ' Year';
+  };
 
   return (
     <div className="space-y-6 w-full">
@@ -78,7 +87,7 @@ const StudentHostels = () => {
             Hostel Blocks & Halls
           </h1>
           <p className="text-sm text-slate-500 mt-1">
-            Explore residential halls and bed availability matching your institutional residence policy.
+            Explore residential halls and bed availability matching your gender and academic year eligibility.
           </p>
         </div>
 
@@ -105,14 +114,19 @@ const StudentHostels = () => {
         </div>
       )}
 
-      {/* Policy Notice Strip */}
-      <div className="p-3.5 bg-indigo-50/70 border border-indigo-100 rounded-2xl flex items-center justify-between gap-3 text-xs text-indigo-900">
+      {/* Policy & Eligibility Notice Strip */}
+      <div className="p-3.5 bg-indigo-50/70 border border-indigo-100 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-indigo-900">
         <div className="flex items-center gap-2">
           <Info className="w-4 h-4 text-indigo-600 shrink-0" />
           <span>
-            Showing residence blocks eligible for{' '}
-            <strong className="font-bold capitalize">{user?.gender || 'male'} students</strong>.
+            Displaying hostels configured for{' '}
+            <strong className="font-bold capitalize">{user?.gender || 'male'}</strong> students in{' '}
+            <strong className="font-bold">{studentYearLabel}</strong>.
           </span>
+        </div>
+        <div className="flex items-center gap-1.5 text-[11px] font-semibold text-indigo-700">
+          <GraduationCap className="w-3.5 h-3.5" />
+          <span>Batch: {studentYearLabel}</span>
         </div>
       </div>
 
@@ -142,7 +156,7 @@ const StudentHostels = () => {
         <div className="p-12 bg-white border border-dashed border-slate-200 rounded-2xl text-center space-y-2">
           <p className="text-base font-bold text-slate-800">No matching hostel blocks found</p>
           <p className="text-xs text-slate-500">
-            Try adjusting your search query or check back later.
+            There are currently no hostels matching your batch ({studentYearLabel}) and gender profile.
           </p>
         </div>
       ) : (
@@ -180,6 +194,12 @@ const StudentHostels = () => {
                     <Badge variant={isHostelFemale ? 'rose' : 'indigo'}>
                       {isHostelFemale ? 'Girls' : 'Boys'}
                     </Badge>
+                  </div>
+
+                  {/* Academic Year Eligibility Badge */}
+                  <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-indigo-50 border border-indigo-100 text-[11px] font-semibold text-indigo-700">
+                    <GraduationCap className="w-3.5 h-3.5" />
+                    <span>Eligible: {formatAllowedYears(hostel.allowedYears)}</span>
                   </div>
 
                   {/* Location */}
@@ -228,25 +248,6 @@ const StudentHostels = () => {
                       />
                     </div>
                   </div>
-
-                  {/* Amenities Chips */}
-                  {hostel.amenities && hostel.amenities.length > 0 && (
-                    <div className="flex flex-wrap gap-1.5 pt-1">
-                      {hostel.amenities.slice(0, 3).map((amenity) => (
-                        <span
-                          key={amenity}
-                          className="px-2 py-0.5 rounded-md bg-slate-100 text-[10px] font-medium text-slate-600"
-                        >
-                          {amenity}
-                        </span>
-                      ))}
-                      {hostel.amenities.length > 3 && (
-                        <span className="px-2 py-0.5 rounded-md bg-indigo-50 text-[10px] font-semibold text-indigo-600">
-                          +{hostel.amenities.length - 3} more
-                        </span>
-                      )}
-                    </div>
-                  )}
                 </div>
 
                 {/* Card Action Footer */}

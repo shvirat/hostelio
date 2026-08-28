@@ -24,6 +24,8 @@ import {
   ArrowRight,
   ShieldAlert,
   Power,
+  Users,
+  GraduationCap,
 } from 'lucide-react';
 import Card from '../../components/ui/Card.jsx';
 import Badge from '../../components/ui/Badge.jsx';
@@ -96,7 +98,7 @@ const RoomDetails = () => {
   }, [id, user]);
 
   const openRequestModal = () => {
-    if (!isSessionOpen) return;
+    if (!isSessionOpen || room?.isYearIncompatible) return;
     setStep(1);
     setPaymentMethod('UPI');
     setTransactionId('');
@@ -162,7 +164,7 @@ const RoomDetails = () => {
         <div className="p-8 bg-white border border-rose-200 rounded-2xl shadow-xs space-y-3">
           <p className="text-base font-bold text-rose-700">{errorMessage || 'Room Not Found'}</p>
           <p className="text-xs text-slate-500">
-            The requested room may have been removed or the ID is invalid.
+            The requested room may have been removed or does not match your batch/gender eligibility.
           </p>
           <div className="pt-2">
             <Link to="/student/rooms">
@@ -181,7 +183,7 @@ const RoomDetails = () => {
       ? room.availableBeds
       : Math.max(0, room.capacity - (room.occupied || 0));
 
-  const isAvailable = room.status === 'Available' && availableBeds > 0;
+  const isAvailable = room.status === 'Available' && availableBeds > 0 && !room.isYearIncompatible;
   const occupancyPercent =
     room.capacity > 0 ? Math.round(((room.occupied || 0) / room.capacity) * 100) : 0;
 
@@ -189,6 +191,10 @@ const RoomDetails = () => {
   const isPending = activeBooking?.status === 'Pending';
   const isCurrentRoom = activeBooking?.room?._id === room._id;
   const roomPrice = Number(room.pricePerSemester) || 25000;
+
+  const occYearLabel = room.occupantAcademicYear
+    ? `${room.occupantAcademicYear === 1 ? '1st' : room.occupantAcademicYear === 2 ? '2nd' : room.occupantAcademicYear === 3 ? '3rd' : '4th'} Year`
+    : null;
 
   return (
     <div className="space-y-6 w-full max-w-5xl mx-auto">
@@ -217,6 +223,19 @@ const RoomDetails = () => {
         </div>
       )}
 
+      {/* Same-Year Room Conflict Notice */}
+      {room.isYearIncompatible && (
+        <div className="p-4 bg-rose-50 border border-rose-200 rounded-2xl flex items-start gap-3 text-xs text-rose-900">
+          <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+          <div className="space-y-0.5">
+            <p className="font-bold text-rose-900">Room Reserved for {occYearLabel} Students</p>
+            <p className="text-rose-800 leading-relaxed">
+              Institutional policy requires all residents in a shared room to belong to the same academic batch. Because Room {room.roomNumber} is currently occupied by <strong>{occYearLabel} students</strong>, students from other academic years cannot book remaining beds in this room.
+            </p>
+          </div>
+        </div>
+      )}
+
       {/* Main Room Hero Card */}
       <div className="bg-white rounded-3xl border border-slate-200/90 p-6 sm:p-8 shadow-xs space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 pb-6 border-b border-slate-100">
@@ -239,9 +258,15 @@ const RoomDetails = () => {
           </div>
 
           <div className="flex flex-col sm:items-end gap-2">
-            <Badge variant={isAvailable ? 'success' : 'danger'} dot>
-              {isAvailable ? `${availableBeds} Available Beds` : 'Room Full'}
-            </Badge>
+            {room.isYearIncompatible ? (
+              <Badge variant="danger" dot>
+                {occYearLabel} Batch Only
+              </Badge>
+            ) : (
+              <Badge variant={isAvailable ? 'success' : 'danger'} dot>
+                {isAvailable ? `${availableBeds} Available Beds` : 'Room Full'}
+              </Badge>
+            )}
             <span className="text-xs text-slate-500 font-medium">
               Hostel Type: <strong className="text-slate-800">{room.hostel?.type || 'Co-ed'}</strong>
             </span>
@@ -342,6 +367,8 @@ const RoomDetails = () => {
                     : 'You already have an active room allocation.'
                   : isPending
                   ? 'You already have a pending room application under review.'
+                  : room.isYearIncompatible
+                  ? `This room is reserved for ${occYearLabel} batch residents only.`
                   : !isSessionOpen
                   ? 'Hostel booking session is currently closed by the administration.'
                   : !isAvailable
@@ -363,6 +390,10 @@ const RoomDetails = () => {
                     Application Pending (View)
                   </Button>
                 </Link>
+              ) : room.isYearIncompatible ? (
+                <Button size="lg" variant="secondary" disabled className="opacity-60 cursor-not-allowed">
+                  Reserved for {occYearLabel}
+                </Button>
               ) : !isSessionOpen ? (
                 <Button size="lg" variant="secondary" disabled className="opacity-60 cursor-not-allowed">
                   Booking Session Closed
@@ -521,7 +552,7 @@ const RoomDetails = () => {
                     <div>
                       <span className="text-slate-500">Applicant:</span>
                       <p className="font-bold text-slate-900">{user?.name}</p>
-                      <p className="text-[10px] text-slate-500">{user?.studentId}</p>
+                      <p className="text-[10px] text-slate-500">{user?.studentId} • {user?.year}</p>
                     </div>
                     <div>
                       <span className="text-slate-500">Residence Block:</span>

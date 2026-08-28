@@ -56,6 +56,21 @@ export const register = async (req, res, next) => {
     // Hash password using native PBKDF2/SHA-512
     const { hash, salt } = hashPassword(password);
 
+    // Parse academicYear (accepts number or friendly year string)
+    let parsedAcademicYear = 1;
+    if (req.body.academicYear) {
+      parsedAcademicYear = Number(req.body.academicYear);
+    } else if (year) {
+      if (year.includes('2')) parsedAcademicYear = 2;
+      else if (year.includes('3')) parsedAcademicYear = 3;
+      else if (year.includes('4')) parsedAcademicYear = 4;
+      else parsedAcademicYear = 1;
+    }
+    if (![1, 2, 3, 4].includes(parsedAcademicYear)) {
+      parsedAcademicYear = 1;
+    }
+    const friendlyYear = `${parsedAcademicYear === 1 ? '1st' : parsedAcademicYear === 2 ? '2nd' : parsedAcademicYear === 3 ? '3rd' : '4th'} Year`;
+
     // Create user strictly with role 'student' (prevents role elevation)
     const newUser = await User.create({
       name: name.trim(),
@@ -67,7 +82,8 @@ export const register = async (req, res, next) => {
       studentId: studentId.trim(),
       phone: phone ? phone.trim() : '',
       course: course ? course.trim() : 'General',
-      year: year ? year.trim() : '1st Year',
+      academicYear: parsedAcademicYear,
+      year: friendlyYear,
       status: 'Active',
     });
 

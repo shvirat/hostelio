@@ -91,6 +91,7 @@ export const createBooking = async (req, res, next) => {
 
     // STRICT GENDER COMPATIBILITY VERIFICATION:
     const studentGender = (user.gender || 'male').toLowerCase();
+    const studentAcademicYear = Number(user.academicYear) || (user.year?.includes('2') ? 2 : user.year?.includes('3') ? 3 : user.year?.includes('4') ? 4 : 1);
     const hostelGender = (room.hostel?.gender || (room.hostel?.type === 'Girls' ? 'female' : 'male')).toLowerCase();
 
     if (hostelGender !== studentGender) {
@@ -99,6 +100,69 @@ export const createBooking = async (req, res, next) => {
         .json(
           ApiResponse.error(
             'You are not eligible to book a room in this hostel block due to institutional gender residence policy.',
+            null
+          )
+        );
+    }
+
+    // HOSTEL ALLOWED YEARS VERIFICATION:
+    const hostelAllowedYears = room.hostel?.allowedYears && room.hostel.allowedYears.length > 0
+      ? room.hostel.allowedYears
+      : [1, 2, 3, 4];
+
+    if (!hostelAllowedYears.includes(studentAcademicYear)) {
+      return res
+        .status(403)
+        .json(
+          ApiResponse.error(
+            `You are not eligible to book in this hostel: This block only accepts ${hostelAllowedYears.map(y => `${y === 1 ? '1st' : y === 2 ? '2nd' : y === 3 ? '3rd' : '4th'} Year`).join(', ')} students.`,
+            null
+          )
+        );
+    }
+
+    // FLOOR ALLOWED YEARS VERIFICATION:
+    const floorAllowedYears = typeof room.hostel?.getEffectiveFloorYears === 'function'
+      ? room.hostel.getEffectiveFloorYears(room.floor)
+      : hostelAllowedYears;
+
+    if (!floorAllowedYears.includes(studentAcademicYear)) {
+      return res
+        .status(403)
+        .json(
+          ApiResponse.error(
+            `Floor ${room.floor} in this hostel is restricted and does not accept ${studentAcademicYear === 1 ? '1st' : studentAcademicYear === 2 ? '2nd' : studentAcademicYear === 3 ? '3rd' : '4th'} Year students.`,
+            null
+          )
+        );
+    }
+
+    // SAME-YEAR ROOM OCCUPANCY RULE:
+    if ((room.occupied || 0) > 0) {
+      const existingOccupants = await User.find({ allocatedRoom: room._id }).select('name studentId academicYear year');
+      if (existingOccupants.length > 0) {
+        const firstYear = existingOccupants[0].academicYear || (existingOccupants[0].year?.includes('2') ? 2 : existingOccupants[0].year?.includes('3') ? 3 : existingOccupants[0].year?.includes('4') ? 4 : 1);
+        if (firstYear !== studentAcademicYear) {
+          const occLabel = firstYear === 1 ? '1st' : firstYear === 2 ? '2nd' : firstYear === 3 ? '3rd' : '4th';
+          return res
+            .status(400)
+            .json(
+              ApiResponse.error(
+                `Room ${room.roomNumber} is currently occupied by ${occLabel} Year students. Multi-seater rooms must be shared by students of the same academic year.`,
+                null
+              )
+            );
+        }
+      }
+    }
+
+    // HOSTEL ACTIVE STATUS VERIFICATION:
+    if (room.hostel?.status && room.hostel.status !== 'Active') {
+      return res
+        .status(400)
+        .json(
+          ApiResponse.error(
+            `Cannot request room: Hostel '${room.hostel.name}' is currently marked as '${room.hostel.status}' and not accepting new applications.`,
             null
           )
         );
@@ -594,13 +658,14 @@ export const approveBooking = async (req, res, next) => {
         );
     }
 
-    // 1. Verify student and gender compatibility
+    // 1. Verify student, gender, and academic year compatibility
     const student = booking.student;
     if (!student) {
       return res.status(404).json(ApiResponse.error('Student account no longer exists', null));
     }
 
     const studentGender = (student.gender || 'male').toLowerCase();
+    const studentAcademicYear = Number(student.academicYear) || (student.year?.includes('2') ? 2 : student.year?.includes('3') ? 3 : student.year?.includes('4') ? 4 : 1);
     const hostelGender = (booking.hostel?.gender || (booking.hostel?.type === 'Girls' ? 'female' : 'male')).toLowerCase();
 
     if (studentGender !== hostelGender) {
@@ -612,6 +677,49 @@ export const approveBooking = async (req, res, next) => {
             null
           )
         );
+    }
+
+    // Hostel Allowed Years check
+    const hostelYears = booking.hostel?.allowedYears && booking.hostel.allowedYears.length > 0
+      ? booking.hostel.allowedYears
+      : [1, 2, 3, 4];
+
+    if (!hostelYears.includes(studentAcademicYear)) {
+      return res.status(400).json(
+        ApiResponse.error(
+          `Allocation failed: Hostel ${booking.hostel?.name} does not accept ${studentAcademicYear === 1 ? '1st' : studentAcademicYear === 2 ? '2nd' : studentAcademicYear === 3 ? '3rd' : '4th'} Year students.`,
+          null
+        )
+      );
+    }
+
+    // Floor Allowed Years check
+    const effectiveFloorYears = typeof booking.hostel?.getEffectiveFloorYears === 'function'
+      ? booking.hostel.getEffectiveFloorYears(booking.room?.floor)
+      : hostelYears;
+
+    if (!effectiveFloorYears.includes(studentAcademicYear)) {
+      return res.status(400).json(
+        ApiResponse.error(
+          `Allocation failed: Floor ${booking.room?.floor} does not accept ${studentAcademicYear === 1 ? '1st' : studentAcademicYear === 2 ? '2nd' : studentAcademicYear === 3 ? '3rd' : '4th'} Year students.`,
+          null
+        )
+      );
+    }
+
+    // Same-Year Room Occupancy Rule check
+    const existingOccupants = await User.find({ allocatedRoom: booking.room?._id || booking.room }).select('academicYear year name');
+    if (existingOccupants.length > 0) {
+      const firstYear = existingOccupants[0].academicYear || (existingOccupants[0].year?.includes('2') ? 2 : existingOccupants[0].year?.includes('3') ? 3 : existingOccupants[0].year?.includes('4') ? 4 : 1);
+      if (firstYear !== studentAcademicYear) {
+        const occLabel = firstYear === 1 ? '1st' : firstYear === 2 ? '2nd' : firstYear === 3 ? '3rd' : '4th';
+        return res.status(400).json(
+          ApiResponse.error(
+            `Allocation failed: Room ${booking.room?.roomNumber} is currently occupied by ${occLabel} Year students. Multi-seater rooms must be shared by students of the same academic year.`,
+            null
+          )
+        );
+      }
     }
 
     if (student.allocatedRoom) {

@@ -65,6 +65,9 @@ export const createRoom = (data) => api.post('/rooms', data);
 export const updateRoom = (id, data) => api.patch(`/rooms/${id}`, data);
 export const deleteRoom = (id) => api.delete(`/rooms/${id}`);
 export const getRoomOccupants = (roomId) => api.get(`/rooms/${roomId}/occupants`);
+export const bulkGenerateRooms = (data) => api.post('/rooms/bulk-generate', data);
+export const bulkUpdateRooms = (data) => api.patch('/rooms/bulk-update', data);
+export const bulkDeleteRooms = (data) => api.post('/rooms/bulk-delete', data);
 
 // ===== Booking Endpoints =====
 export const createBooking = (data) => api.post('/bookings', data);
