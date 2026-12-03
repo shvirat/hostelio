@@ -35,7 +35,13 @@ const createInitialAdmin = async () => {
     // Determine initial admin credentials
     const adminName = process.env.ADMIN_NAME || 'System Administrator';
     const adminEmail = (process.env.ADMIN_EMAIL || 'admin@hostelio.edu').toLowerCase().trim();
-    const adminPassword = process.env.ADMIN_PASSWORD || 'Admin@1234';
+    const adminPassword = process.argv[2] || process.env.ADMIN_PASSWORD;
+
+    if (!adminPassword || adminPassword.length < 12) {
+      console.error(' [ERROR] Provide a strong admin password of at least 12 characters via ADMIN_PASSWORD or the create-admin command.');
+      await mongoose.disconnect();
+      process.exit(1);
+    }
 
     console.log(`Creating initial admin account for: ${adminEmail}...`);
 
@@ -49,7 +55,7 @@ const createInitialAdmin = async () => {
       role: 'admin',
       gender: 'male',
       status: 'approved',
-      mustChangePassword: false,
+      mustChangePassword: true,
       approvedAt: new Date(),
     });
 

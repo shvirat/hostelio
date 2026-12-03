@@ -13,6 +13,11 @@ import errorHandler from './middleware/errorHandler.js';
 const app = express();
 const PORT = process.env.PORT || 5000;
 
+if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) {
+  console.error('FATAL: JWT_SECRET must be set and contain at least 32 characters');
+  process.exit(1);
+}
+
 // Security middleware
 app.use(helmet());
 

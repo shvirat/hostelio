@@ -1,6 +1,12 @@
 import crypto from 'crypto';
 
-const JWT_SECRET = process.env.JWT_SECRET || 'hostelio-super-secret-jwt-key-change-in-production';
+const getJwtSecret = () => {
+  const secret = process.env.JWT_SECRET;
+  if (!secret || secret.length < 32) {
+    throw new Error('JWT_SECRET must be set and contain at least 32 characters');
+  }
+  return secret;
+};
 const TOKEN_EXPIRY_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
 
 /**
@@ -24,6 +30,7 @@ export const hashPassword = (password) => {
 export const comparePassword = (password, storedHash, storedSalt) => {
   if (!password || !storedHash || !storedSalt) return false;
   const hash = crypto.pbkdf2Sync(password, storedSalt, 10000, 64, 'sha512').toString('hex');
+  if (hash.length !== storedHash.length) return false;
   return crypto.timingSafeEqual(Buffer.from(hash, 'hex'), Buffer.from(storedHash, 'hex'));
 };
 
@@ -87,7 +94,7 @@ export const generateToken = (payload) => {
   const encodedPayload = base64UrlEncode(JSON.stringify(fullPayload));
 
   const signature = crypto
-    .createHmac('sha256', JWT_SECRET)
+    .createHmac('sha256', getJwtSecret())
     .update(`${encodedHeader}.${encodedPayload}`)
     .digest('base64')
     .replace(/=/g, '')
@@ -111,7 +118,7 @@ export const verifyToken = (token) => {
   const [encodedHeader, encodedPayload, signature] = parts;
 
   const expectedSignature = crypto
-    .createHmac('sha256', JWT_SECRET)
+    .createHmac('sha256', getJwtSecret())
     .update(`${encodedHeader}.${encodedPayload}`)
     .digest('base64')
     .replace(/=/g, '')

@@ -66,7 +66,7 @@ A full-stack, role-based **Hostel Room Booking & Allocation Management System** 
 ## 🚀 Local Setup Guide
 
 ### Prerequisites
-- **Node.js** v18+
+- **Node.js** v20.19+ or v22.12+
 - **MongoDB Atlas** URI (or local MongoDB instance)
 
 ### 1. Clone the Repository
@@ -83,12 +83,12 @@ cp .env.example .env
 ```
 Update `server/.env` with your MongoDB URI, JWT secret, and SMTP credentials, then provision the initial Master Admin and start the server:
 ```bash
-npm run create-admin
+npm run create-admin -- "A-Strong-Unique-Password"
 npm run dev
 ```
 The API server will run on `http://localhost:5000` (health check: `GET /api/health`).
 
-> **Note:** If you ever need to reset the Master Admin password, run `npm run reset-admin` inside `server/`.
+> **Note:** If you ever need to reset the Master Admin password, run `npm run reset-admin -- admin@hostelio.edu "A-Strong-Unique-Password"` inside `server/`. The account must change this password on next login.
 
 ### 3. Frontend Setup (`client/`)
 ```bash

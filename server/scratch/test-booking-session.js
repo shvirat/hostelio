@@ -3,13 +3,24 @@ import axios from 'axios';
 const API_URL = 'http://localhost:5000/api';
 
 async function testBookingSession() {
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('Booking session test is disabled in production.');
+  }
+
+  const studentPassword = process.env.TEST_STUDENT_PASSWORD;
+  const wardenPassword = process.env.TEST_WARDEN_PASSWORD;
+  const adminPassword = process.env.TEST_ADMIN_PASSWORD;
+  if (!studentPassword || !wardenPassword || !adminPassword) {
+    throw new Error('Set TEST_STUDENT_PASSWORD, TEST_WARDEN_PASSWORD, and TEST_ADMIN_PASSWORD before running this test.');
+  }
+
   console.log('--- STARTING BOOKING SESSION CONTROL TEST ---');
 
   try {
     // 1. Log in as Student
     const studentRes = await axios.post(`${API_URL}/auth/login`, {
       email: 'rahul.sharma@hostelio.edu',
-      password: 'Student@1234',
+      password: studentPassword,
     });
     const studentToken = studentRes.data.data.token;
     console.log('✅ Student logged in successfully');
@@ -59,7 +70,7 @@ async function testBookingSession() {
     // 6. Warden attempts to start session (Expect 403)
     const wardenRes = await axios.post(`${API_URL}/auth/login`, {
       email: 'warden@hostelio.edu',
-      password: 'Warden@1234',
+      password: wardenPassword,
     });
     const wardenToken = wardenRes.data.data.token;
     try {
@@ -76,7 +87,7 @@ async function testBookingSession() {
     // 7. Admin starts booking session (Expect 200)
     const adminRes = await axios.post(`${API_URL}/auth/login`, {
       email: 'admin@hostelio.edu',
-      password: 'Admin@1234',
+      password: adminPassword,
     });
     const adminToken = adminRes.data.data.token;
     console.log('✅ Admin logged in successfully');

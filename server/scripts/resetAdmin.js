@@ -36,7 +36,13 @@ const resetAdminPassword = async () => {
     }
 
     // Determine new admin password
-    const newPassword = process.argv[3] || process.env.ADMIN_NEW_PASSWORD || 'Admin@1234';
+    const newPassword = process.argv[3] || process.env.ADMIN_NEW_PASSWORD;
+
+    if (!newPassword || newPassword.length < 12) {
+      console.error(' [ERROR] Provide a strong new admin password of at least 12 characters via ADMIN_NEW_PASSWORD or the reset-admin command.');
+      await mongoose.disconnect();
+      process.exit(1);
+    }
 
     console.log(`Resetting password for Master Administrator: ${admin.email} (${admin.name})...`);
 
@@ -44,7 +50,7 @@ const resetAdminPassword = async () => {
 
     admin.passwordHash = hash;
     admin.passwordSalt = salt;
-    admin.mustChangePassword = false;
+    admin.mustChangePassword = true;
     admin.passwordResetTokenHash = null;
     admin.passwordResetExpiresAt = null;
     admin.status = 'approved';

@@ -14,6 +14,19 @@ dotenv.config({ path: path.join(__dirname, '../.env') });
 
 const runIntegrationTests = async () => {
   try {
+    if (process.env.NODE_ENV === 'production' || process.env.RUN_AUTH_RECOVERY_TEST !== 'true') {
+      throw new Error('Refusing to run database integration test. Set NODE_ENV!=production and RUN_AUTH_RECOVERY_TEST=true explicitly.');
+    }
+
+    const testAdminPassword = process.env.TEST_ADMIN_PASSWORD;
+    if (!testAdminPassword || testAdminPassword.length < 12) {
+      throw new Error('TEST_ADMIN_PASSWORD must be set with at least 12 characters.');
+    }
+    const testStudentPassword = process.env.TEST_STUDENT_PASSWORD;
+    if (!testStudentPassword || testStudentPassword.length < 12) {
+      throw new Error('TEST_STUDENT_PASSWORD must be set with at least 12 characters.');
+    }
+
     const mongoUri = process.env.MONGODB_URI || process.env.MONGO_URI;
     console.log('Connecting to MongoDB Atlas for security integration tests...');
     await mongoose.connect(mongoUri);
@@ -33,8 +46,8 @@ const runIntegrationTests = async () => {
     console.log('\n--- TEST 2: Initial Master Admin Check ---');
     const existingAdmin = await User.findOne({ role: 'admin' });
     if (!existingAdmin) {
-      console.log('No admin found, creating default admin...');
-      const { hash, salt } = hashPassword('Admin@1234');
+      console.log('No admin found, creating test admin...');
+      const { hash, salt } = hashPassword(testAdminPassword);
       await User.create({
         name: 'System Administrator',
         email: 'admin@hostelio.edu',
@@ -43,9 +56,9 @@ const runIntegrationTests = async () => {
         role: 'admin',
         gender: 'male',
         status: 'approved',
-        mustChangePassword: false,
+        mustChangePassword: true,
       });
-      console.log('[PASS 2] Default master admin created.');
+      console.log('[PASS 2] Test master admin created.');
     } else {
       console.log(`[PASS 2] Existing master admin confirmed: ${existingAdmin.email} (${existingAdmin.name})`);
     }
@@ -53,11 +66,11 @@ const runIntegrationTests = async () => {
     // TEST 3: Emergency Admin Password Reset
     console.log('\n--- TEST 3: Emergency Admin Password Reset Simulation ---');
     const adminToReset = await User.findOne({ role: 'admin' });
-    const emergencyPass = 'EmergencyAdmin@9999';
+    const emergencyPass = testAdminPassword;
     const { hash: emergHash, salt: emergSalt } = hashPassword(emergencyPass);
     adminToReset.passwordHash = emergHash;
     adminToReset.passwordSalt = emergSalt;
-    adminToReset.mustChangePassword = false;
+    adminToReset.mustChangePassword = true;
     adminToReset.passwordResetTokenHash = null;
     adminToReset.passwordResetExpiresAt = null;
     await adminToReset.save();
@@ -65,19 +78,12 @@ const runIntegrationTests = async () => {
     if (!isEmergMatch) throw new Error('Emergency admin password failed to match');
     console.log('[PASS 3] Emergency admin password successfully reset and verified.');
 
-    // Restore standard admin password for developer convenience
-    const { hash: stdHash, salt: stdSalt } = hashPassword('Admin@1234');
-    adminToReset.passwordHash = stdHash;
-    adminToReset.passwordSalt = stdSalt;
-    await adminToReset.save();
-    console.log('[PASS 3B] Standard admin password restored to Admin@1234.');
-
     // TEST 4: Forgot Password Flow with SHA-256 Token & Expiration
     console.log('\n--- TEST 4: Forgot Password Flow & Single-Use Invalidation ---');
     const studentEmail = 'student_test_security@hostelio.edu';
     let student = await User.findOne({ email: studentEmail });
     if (!student) {
-      const { hash, salt } = hashPassword('Student@1234');
+      const { hash, salt } = hashPassword(testStudentPassword);
       student = await User.create({
         name: 'Security Test Student',
         email: studentEmail,
@@ -108,7 +114,7 @@ const runIntegrationTests = async () => {
     console.log('[PASS 4B] Valid token matched student:', tokenUser.email);
 
     // Complete password reset
-    const newStudentPass = 'NewStudentPermanent@555';
+    const newStudentPass = `${testStudentPassword}-Reset`;
     const { hash: newStudentHash, salt: newStudentSalt } = hashPassword(newStudentPass);
     tokenUser.passwordHash = newStudentHash;
     tokenUser.passwordSalt = newStudentSalt;
