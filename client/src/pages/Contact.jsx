@@ -22,7 +22,7 @@ const contactOffices = [
     title: "Chief Warden's Office",
     dept: 'Residence Administration & Appeals',
     location: 'Administrative Block, Ground Floor, Room 102',
-    email: 'chiefwarden@university.edu',
+    email: 'chiefwarden@rkgit.edu.in',
     phone: '+91 (800) 123-4501',
     hours: 'Mon - Fri: 9:00 AM - 5:00 PM',
   },
@@ -30,7 +30,7 @@ const contactOffices = [
     title: 'Boys Hostel Helpdesk',
     dept: 'Aryabhata & Kalam Wings',
     location: 'Aryabhata Hall, Block A Reception',
-    email: 'boyshostel@university.edu',
+    email: 'boyshostel@rkgit.edu.in',
     phone: '+91 (800) 123-4502',
     hours: 'Mon - Sat: 8:00 AM - 8:00 PM',
   },
@@ -38,7 +38,7 @@ const contactOffices = [
     title: 'Girls Hostel Helpdesk',
     dept: 'Gargi Hall of Residence',
     location: 'Gargi Hall, Central Caretaker Office',
-    email: 'girlshostel@university.edu',
+    email: 'girlshostel@rkgit.edu.in',
     phone: '+91 (800) 123-4503',
     hours: 'Mon - Sat: 8:00 AM - 8:00 PM',
   },
@@ -46,7 +46,7 @@ const contactOffices = [
     title: 'Accounts & Fee Verification',
     dept: 'Receipt & Transaction Audits',
     location: 'Central Finance Wing, Counter 3',
-    email: 'accounts.hostel@university.edu',
+    email: 'accounts.hostel@rkgit.edu.in',
     phone: '+91 (800) 123-4504',
     hours: 'Mon - Fri: 10:00 AM - 4:00 PM',
   },
@@ -54,7 +54,7 @@ const contactOffices = [
     title: '24/7 Campus Security & Control',
     dept: 'Emergency & Night Assistance',
     location: 'Main University Gate 1 Security Post',
-    email: 'security@university.edu',
+    email: 'security@rkgit.edu.in',
     phone: '+91 (800) 123-4500',
     hours: 'Available 24 Hours / 7 Days',
   },
@@ -62,7 +62,7 @@ const contactOffices = [
     title: 'IT & Portal Support',
     dept: 'Account Access & Technical Inquiries',
     location: 'Computing Center, 2nd Floor',
-    email: 'hostelsupport@university.edu',
+    email: 'hostelsupport@rkgit.edu.in',
     phone: '+91 (800) 123-4505',
     hours: 'Mon - Fri: 9:30 AM - 5:30 PM',
   },
@@ -78,22 +78,54 @@ const Contact = () => {
   });
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [isSending, setIsSending] = useState(false);
+  const [errorMessage, setErrorMessage] = useState(null);
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setIsSending(true);
-    // Simulate brief client submission feedback
-    setTimeout(() => {
-      setIsSending(false);
-      setIsSubmitted(true);
-      setFormData({
-        name: '',
-        email: '',
-        studentId: '',
-        category: 'General Inquiry',
-        message: '',
+    setErrorMessage(null);
+
+    const accessKey = import.meta.env.VITE_WEB3FORMS_ACCESS_KEY;
+
+    try {
+      const response = await fetch('https://api.web3forms.com/submit', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+        },
+        body: JSON.stringify({
+          access_key: accessKey,
+          subject: `Hostelio Campus Inquiry: ${formData.category} - ${formData.name}`,
+          from_name: 'Hostelio Support & Inquiries',
+          name: formData.name,
+          email: formData.email,
+          student_id: formData.studentId || 'Not Provided',
+          category: formData.category,
+          message: formData.message,
+        }),
       });
-    }, 600);
+
+      const data = await response.json();
+
+      if (data.success) {
+        setIsSubmitted(true);
+        setFormData({
+          name: '',
+          email: '',
+          studentId: '',
+          category: 'General Inquiry',
+          message: '',
+        });
+      } else {
+        setErrorMessage(data.message || 'Failed to submit inquiry. Please try again or email us directly.');
+      }
+    } catch (err) {
+      console.error('Web3Forms dispatch error:', err);
+      setErrorMessage('Network connection error. Please verify your internet or contact the hostel office directly.');
+    } finally {
+      setIsSending(false);
+    }
   };
 
   return (
@@ -206,13 +238,20 @@ const Contact = () => {
               </div>
             ) : (
               <form onSubmit={handleSubmit} className="space-y-4 text-xs">
+                {errorMessage && (
+                  <div className="p-3.5 bg-rose-50 border border-rose-200 rounded-2xl text-xs text-rose-700 flex items-start gap-2.5 animate-in fade-in duration-200">
+                    <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+                    <div className="flex-1 font-medium">{errorMessage}</div>
+                  </div>
+                )}
+
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="space-y-1">
                     <label className="block font-semibold text-slate-700">Your Full Name</label>
                     <input
                       type="text"
                       required
-                      placeholder="e.g. Rahul Sharma"
+                      placeholder="e.g. Virat Sharma"
                       value={formData.name}
                       onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                       className="w-full h-10 px-3.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-900 focus:bg-white focus:border-indigo-600 outline-hidden transition-all"
@@ -224,7 +263,7 @@ const Contact = () => {
                     <input
                       type="email"
                       required
-                      placeholder="e.g. rahul@university.edu"
+                      placeholder="e.g. virat.sharma@rkgit.edu.in"
                       value={formData.email}
                       onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                       className="w-full h-10 px-3.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-900 focus:bg-white focus:border-indigo-600 outline-hidden transition-all"
@@ -237,7 +276,7 @@ const Contact = () => {
                     <label className="block font-semibold text-slate-700">Student Roll / Application # (Optional)</label>
                     <input
                       type="text"
-                      placeholder="e.g. STU-2026-0042"
+                      placeholder="e.g. 2400330100XXX"
                       value={formData.studentId}
                       onChange={(e) => setFormData({ ...formData, studentId: e.target.value })}
                       className="w-full h-10 px-3.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-900 focus:bg-white focus:border-indigo-600 outline-hidden transition-all"

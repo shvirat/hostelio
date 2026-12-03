@@ -171,7 +171,7 @@ const StudentProfile = () => {
             <form onSubmit={handleSubmit} className="space-y-4">
               <Input
                 label="Full Name"
-                placeholder="e.g. Rahul Sharma"
+                placeholder="e.g. V Sharma"
                 icon={<User className="w-4 h-4" />}
                 value={formData.name}
                 onChange={(e) => updateField('name', e.target.value)}

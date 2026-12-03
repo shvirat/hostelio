@@ -102,7 +102,7 @@ const ForgotPassword = () => {
                 <input
                   type="email"
                   required
-                  placeholder="e.g. student@hostelio.edu"
+                  placeholder="e.g. virat.sharma@rkgit.edu.in"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   className="w-full h-11 pl-10 pr-4 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-900 focus:bg-white focus:border-indigo-600 outline-hidden transition-all placeholder:text-slate-400"

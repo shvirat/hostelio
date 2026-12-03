@@ -22,7 +22,7 @@ const runIntegrationTests = async () => {
     // TEST 1: Nodemailer Email Service Dispatch
     console.log('--- TEST 1: Nodemailer Email Service Dispatch ---');
     const mailResult = await sendPasswordResetEmail({
-      to: 'test.resident@university.edu',
+      to: 'test.resident@rkgit.edu.in',
       name: 'Test Student',
       resetUrl: 'http://localhost:5173/reset-password/sample-cryptographic-token',
       expiresInMinutes: 30,

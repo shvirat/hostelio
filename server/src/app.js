@@ -1,5 +1,4 @@
 import dotenv from 'dotenv';
-// Load environment variables immediately before other application imports
 dotenv.config();
 
 import express from 'express';

@@ -189,7 +189,7 @@ const Register = () => {
               label="Full Name"
               type="text"
               name="name"
-              placeholder="e.g. Rahul Sharma"
+              placeholder="e.g. Virat Sharma"
               value={formData.name}
               onChange={(e) => updateField('name', e.target.value)}
               icon={<User className="w-4 h-4 text-slate-400" />}
@@ -200,7 +200,7 @@ const Register = () => {
               label="College Email Address"
               type="email"
               name="email"
-              placeholder="e.g. rahul.sharma@college.edu"
+              placeholder="e.g. virat.sharma@rkgit.edu.in"
               value={formData.email}
               onChange={(e) => updateField('email', e.target.value)}
               icon={<Mail className="w-4 h-4 text-slate-400" />}
@@ -258,7 +258,7 @@ const Register = () => {
                 label="Student ID / Roll Number"
                 type="text"
                 name="studentId"
-                placeholder="e.g. 2024BCSE042"
+                placeholder="e.g. 2400330100X"
                 value={formData.studentId}
                 onChange={(e) => updateField('studentId', e.target.value)}
                 icon={<Hash className="w-4 h-4 text-slate-400" />}

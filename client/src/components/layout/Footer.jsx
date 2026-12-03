@@ -19,7 +19,7 @@ const Footer = () => {
             <p className="text-xs text-slate-500 leading-relaxed max-w-sm">
               Official campus residential allocation and hostel management system for students, wardens, and university administration.
             </p>
-            <div className="pt-1 flex items-center gap-2 text-[11px] font-semibold text-indigo-700 bg-indigo-50/70 p-2 rounded-xl border border-indigo-100/80 max-w-xs">
+            <div className="pt-1 flex items-center gap-2 text-xs font-semibold text-indigo-700 bg-indigo-50/70 p-2 rounded-xl border border-indigo-100/80 max-w-xs">
               <ShieldCheck className="w-4 h-4 shrink-0 text-indigo-600" />
               <span>Campus Bylaws & Residence Policy Compliant</span>
             </div>
@@ -30,7 +30,6 @@ const Footer = () => {
             <h4 className="text-xs font-bold uppercase tracking-wider text-slate-900 mb-4">Quick Links</h4>
             <ul className="space-y-2.5 text-xs font-medium">
               {[
-                { label: 'Home', path: '/' },
                 { label: 'How It Works', path: '/how-it-works' },
                 { label: 'Hostels Directory', path: '/hostels' },
                 { label: 'About Hostelio', path: '/about' },
@@ -76,15 +75,15 @@ const Footer = () => {
             <ul className="space-y-2.5 text-xs text-slate-600">
               <li className="flex items-start gap-2">
                 <MapPin className="w-3.5 h-3.5 text-indigo-600 shrink-0 mt-0.5" />
-                <span>Central Campus Residence Block, Building 4</span>
+                <span>Central Administration, Block A</span>
               </li>
               <li className="flex items-center gap-2">
                 <Mail className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
-                <span>hostel-office@university.edu</span>
+                <span>hostelio@sharmavirat.in</span>
               </li>
               <li className="flex items-center gap-2">
                 <Phone className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
-                <span>+91 (800) 123-4567</span>
+                <span>+91 99115 10749</span>
               </li>
             </ul>
           </div>

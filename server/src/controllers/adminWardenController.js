@@ -113,7 +113,9 @@ export const updateWarden = async (req, res, next) => {
 
     if (name) warden.name = name.trim();
     if (phone !== undefined) warden.phone = phone.trim();
-    if (status) warden.status = status;
+    if (status) {
+      warden.status = status === 'Active' || status === 'approved' ? 'approved' : 'suspended';
+    }
     if (assignedHostel !== undefined) {
       warden.assignedHostel = assignedHostel || null;
     }

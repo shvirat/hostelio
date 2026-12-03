@@ -215,7 +215,7 @@ const SystemStatusBanner = () => {
           <div>
             <span className="font-bold">Backend Unreachable:</span> {status.errorMessage}
             <span className="block text-[11px] text-rose-600 mt-0.5">
-              Ensure the backend server is running via `npm run dev` in the `server/` directory.
+              Ensure the backend server is running in the `server/` directory.
             </span>
           </div>
         </div>

@@ -1,13 +1,15 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { Lock, KeyRound, CheckCircle2, AlertCircle, LogOut, Building2 } from 'lucide-react';
+import { useNavigate, Link } from 'react-router-dom';
+import { Lock, KeyRound, CheckCircle2, AlertCircle, LogOut, ArrowLeft, Building2 } from 'lucide-react';
 import Button from '../components/ui/Button.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { changePassword } from '../services/api.js';
 
 const ChangePassword = () => {
-  const { user, logout, updateUser } = useAuth();
+  const { user, logout, setAuthUser } = useAuth();
   const navigate = useNavigate();
+
+  const isFirstTimeSetup = !!user?.mustChangePassword;
 
   const [formData, setFormData] = useState({
     currentPassword: '',
@@ -40,6 +42,11 @@ const ChangePassword = () => {
     setErrorMessage(null);
     setSuccessMessage(null);
 
+    if (!isFirstTimeSetup && !formData.currentPassword) {
+      setErrorMessage('Current password is required.');
+      return;
+    }
+
     if (formData.newPassword !== formData.confirmPassword) {
       setErrorMessage('New passwords do not match.');
       return;
@@ -52,35 +59,32 @@ const ChangePassword = () => {
 
     setIsLoading(true);
     try {
-      const res = await changePassword({
-        currentPassword: formData.currentPassword || undefined,
+      const payload = {
         newPassword: formData.newPassword,
-      });
+      };
+      if (!isFirstTimeSetup || formData.currentPassword) {
+        payload.currentPassword = formData.currentPassword;
+      }
+
+      const res = await changePassword(payload);
 
       if (res.data?.success) {
-        setSuccessMessage('Password updated successfully! Redirecting to workspace...');
-        // Update user state so mustChangePassword is false
-        if (user) {
-          const updatedUser = { ...user, mustChangePassword: false };
-          localStorage.setItem('hostelio_user', JSON.stringify(updatedUser));
-          if (updateUser) {
-            try {
-              // local state update
-              window.dispatchEvent(new Event('storage'));
-            } catch {
-              // ignore
-            }
-          }
+        setSuccessMessage('Password updated successfully! Redirecting to your dashboard...');
+        
+        // Update user state immediately in AuthContext & localStorage
+        const updatedUser = res.data.data?.user || { ...user, mustChangePassword: false };
+        if (setAuthUser) {
+          setAuthUser(updatedUser);
         }
 
         setTimeout(() => {
-          handleRoleRedirect(user?.role || 'student');
-        }, 1200);
+          handleRoleRedirect(updatedUser.role || user?.role || 'student');
+        }, 1000);
       }
     } catch (err) {
       console.error('Failed to change password:', err);
       setErrorMessage(
-        err.response?.data?.message || err.message || 'Failed to update password. Please verify your current password.'
+        err.response?.data?.message || err.message || 'Failed to update password. Please check your credentials.'
       );
     } finally {
       setIsLoading(false);
@@ -92,29 +96,31 @@ const ChangePassword = () => {
       <div className="w-full max-w-md mx-auto space-y-6">
         {/* Brand Header */}
         <div className="text-center space-y-2">
-          <div className="inline-flex items-center gap-2.5">
+          <Link to="/" className="inline-flex items-center gap-2.5">
             <div className="w-10 h-10 bg-indigo-600 rounded-2xl flex items-center justify-center text-white shadow-md">
               <Building2 className="w-6 h-6" />
             </div>
             <span className="text-2xl font-extrabold text-slate-900 tracking-tight">
               Hostel<span className="text-indigo-600">io</span>
             </span>
-          </div>
-          <h1 className="text-xl font-bold text-slate-900">Set New Permanent Password</h1>
+          </Link>
+          <h1 className="text-xl font-bold text-slate-900">
+            {isFirstTimeSetup ? 'Set Your Permanent Password' : 'Change Account Password'}
+          </h1>
           <p className="text-xs text-slate-500">
-            {user?.mustChangePassword
-              ? 'First-time login: You must update your administrator-assigned temporary password to proceed.'
+            {isFirstTimeSetup
+              ? 'First-time login: Please create a new secure password to activate your account.'
               : 'Update your account password to maintain security.'}
           </p>
         </div>
 
         {/* Card */}
         <div className="bg-white p-7 rounded-3xl border border-slate-200 shadow-sm space-y-5">
-          {user?.mustChangePassword && (
+          {isFirstTimeSetup && (
             <div className="p-3.5 bg-amber-50 border border-amber-200 rounded-2xl text-xs text-amber-800 flex items-start gap-2.5">
               <KeyRound className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
               <span>
-                Your account is currently using a temporary password. Normal dashboard features and APIs are locked until you establish a new permanent password.
+                Your account was provisioned with a temporary password. Choose a new password below to unlock your dashboard.
               </span>
             </div>
           )}
@@ -134,25 +140,31 @@ const ChangePassword = () => {
           )}
 
           <form onSubmit={handleSubmit} className="space-y-4">
-            <div className="space-y-1.5">
-              <label className="block text-xs font-semibold text-slate-700">
-                Current / Temporary Password
-              </label>
-              <div className="relative">
-                <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-                <input
-                  type="password"
-                  name="currentPassword"
-                  placeholder="Enter current/temporary password"
-                  value={formData.currentPassword}
-                  onChange={handleChange}
-                  className="w-full h-11 pl-10 pr-4 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-900 focus:bg-white focus:border-indigo-600 outline-hidden transition-all placeholder:text-slate-400"
-                />
+            {/* Show Current Password field only for regular logged-in password changes */}
+            {!isFirstTimeSetup && (
+              <div className="space-y-1.5">
+                <label className="block text-xs font-semibold text-slate-700">
+                  Current Password
+                </label>
+                <div className="relative">
+                  <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="password"
+                    name="currentPassword"
+                    required
+                    placeholder="Enter your current password"
+                    value={formData.currentPassword}
+                    onChange={handleChange}
+                    className="w-full h-11 pl-10 pr-4 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-900 focus:bg-white focus:border-indigo-600 outline-hidden transition-all placeholder:text-slate-400"
+                  />
+                </div>
               </div>
-            </div>
+            )}
 
             <div className="space-y-1.5">
-              <label className="block text-xs font-semibold text-slate-700">New Password</label>
+              <label className="block text-xs font-semibold text-slate-700">
+                {isFirstTimeSetup ? 'New Password' : 'New Password'}
+              </label>
               <div className="relative">
                 <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
                 <input
@@ -191,22 +203,33 @@ const ChangePassword = () => {
               className="w-full"
               icon={<CheckCircle2 className="w-4 h-4" />}
             >
-              Save Password & Access Workspace
+              {isFirstTimeSetup ? 'Activate Account & Open Dashboard' : 'Save New Password'}
             </Button>
           </form>
 
           <div className="pt-3 border-t border-slate-100 flex justify-center">
-            <button
-              type="button"
-              onClick={() => {
-                logout();
-                navigate('/login', { replace: true });
-              }}
-              className="inline-flex items-center gap-1.5 text-xs text-slate-500 hover:text-rose-600 transition-colors font-semibold cursor-pointer"
-            >
-              <LogOut className="w-3.5 h-3.5" />
-              <span>Log out of session</span>
-            </button>
+            {isFirstTimeSetup ? (
+              <button
+                type="button"
+                onClick={() => {
+                  logout();
+                  navigate('/login', { replace: true });
+                }}
+                className="inline-flex items-center gap-1.5 text-xs text-slate-500 hover:text-rose-600 transition-colors font-semibold cursor-pointer"
+              >
+                <LogOut className="w-3.5 h-3.5" />
+                <span>Log out of session</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => handleRoleRedirect(user?.role || 'student')}
+                className="inline-flex items-center gap-1.5 text-xs text-slate-500 hover:text-indigo-600 transition-colors font-semibold cursor-pointer"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" />
+                <span>Back to Dashboard</span>
+              </button>
+            )}
           </div>
         </div>
       </div>

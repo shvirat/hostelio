@@ -87,6 +87,11 @@ const AdminWardens = () => {
     fetchData();
   }, []);
 
+  const isWardenActive = (w) => {
+    const s = typeof w === 'string' ? w : w?.status;
+    return s === 'Active' || s === 'approved';
+  };
+
   const generateAdminTempPassword = (name = '') => {
     const clean = (name || 'War').replace(/[^a-zA-Z]/g, '');
     let letters = clean.slice(0, 3);
@@ -124,7 +129,7 @@ const AdminWardens = () => {
       password: '',
       phone: warden.phone || '',
       assignedHostel: warden.assignedHostel?._id || '',
-      status: warden.status || 'Active',
+      status: isWardenActive(warden) ? 'Active' : 'Inactive',
     });
     setFormError(null);
     setIsModalOpen(true);
@@ -177,7 +182,7 @@ const AdminWardens = () => {
   };
 
   const handleToggleStatus = async (warden) => {
-    const isActivating = warden.status !== 'Active';
+    const isActivating = !isWardenActive(warden);
     const actionText = isActivating ? 'activate' : 'deactivate';
 
     if (
@@ -334,7 +339,7 @@ const AdminWardens = () => {
               </thead>
               <tbody className="divide-y divide-slate-100 text-xs font-medium text-slate-700">
                 {filteredWardens.map((w) => {
-                  const isActive = w.status === 'Active';
+                  const isActive = isWardenActive(w);
                   return (
                     <tr key={w._id} className="hover:bg-slate-50/70 transition-colors">
                       <td className="py-4 px-4 sm:px-6">
@@ -546,7 +551,7 @@ const AdminWardens = () => {
                 <input
                   type="text"
                   required
-                  placeholder="e.g. Dr. Suresh Verma"
+                  placeholder="e.g. Dr. Virat Sharma"
                   value={formData.name}
                   onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                   className="w-full h-10 px-3 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-900 focus:bg-white focus:border-indigo-600 outline-hidden"
@@ -559,7 +564,7 @@ const AdminWardens = () => {
                   type="email"
                   required
                   disabled={!!editingWarden}
-                  placeholder="warden@hostelio.edu"
+                  placeholder="e.g. virat.sharma@rkgit.edu.in"
                   value={formData.email}
                   onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                   className="w-full h-10 px-3 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-900 focus:bg-white focus:border-indigo-600 outline-hidden disabled:opacity-60"
@@ -597,7 +602,7 @@ const AdminWardens = () => {
                   <label className="block font-semibold text-slate-700">Contact Phone</label>
                   <input
                     type="text"
-                    placeholder="+91 98765 11223"
+                    placeholder="+91 98765 43210"
                     value={formData.phone}
                     onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
                     className="w-full h-10 px-3 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-900 focus:bg-white focus:border-indigo-600 outline-hidden"

@@ -72,6 +72,15 @@ export const AuthProvider = ({ children }) => {
     throw new Error(res.data?.message || 'Profile update failed');
   };
 
+  const setAuthUser = (userData) => {
+    setUser(userData);
+    if (userData) {
+      localStorage.setItem('hostelio_user', JSON.stringify(userData));
+    } else {
+      localStorage.removeItem('hostelio_user');
+    }
+  };
+
   const logout = () => {
     setToken(null);
     setUser(null);
@@ -92,6 +101,7 @@ export const AuthProvider = ({ children }) => {
         login,
         register,
         updateUser,
+        setAuthUser,
         logout,
       }}
     >

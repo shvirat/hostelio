@@ -866,7 +866,7 @@ const AdminStudents = () => {
                   <input
                     type="text"
                     required
-                    placeholder="e.g. Aman Gupta"
+                    placeholder="e.g. Virat Sharma"
                     value={newStudentForm.name}
                     onChange={(e) => setNewStudentForm({ ...newStudentForm, name: e.target.value })}
                     className="w-full h-10 px-3.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-900 focus:bg-white focus:border-indigo-600 outline-hidden"
@@ -879,7 +879,7 @@ const AdminStudents = () => {
                     <input
                       type="email"
                       required
-                      placeholder="aman.gupta@hostelio.edu"
+                      placeholder="e.g. virat.sharma@rkgit.edu.in"
                       value={newStudentForm.email}
                       onChange={(e) => setNewStudentForm({ ...newStudentForm, email: e.target.value })}
                       className="w-full h-10 px-3.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-900 focus:bg-white focus:border-indigo-600 outline-hidden"
@@ -890,7 +890,7 @@ const AdminStudents = () => {
                     <input
                       type="text"
                       required
-                      placeholder="e.g. 2024BCSE108"
+                      placeholder="e.g. 2400330100X"
                       value={newStudentForm.studentId}
                       onChange={(e) =>
                         setNewStudentForm({ ...newStudentForm, studentId: e.target.value })
