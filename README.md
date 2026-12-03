@@ -2,7 +2,7 @@
 
 A full-stack, role-based **Hostel Room Booking & Allocation Management System** built with **React 19 (Vite)**, **Tailwind CSS v4**, **Node.js (Express)**, and **MongoDB Atlas**.
 
-> For full technical specifications, database schemas, and REST API endpoints, see [HOSTEL_MGMT.md](./HOSTEL_MGMT.md).
+> For full technical specifications, database schemas, and REST API endpoints, see [HOSTELIO_DOC.md](./HOSTELIO_DOC.md).
 
 ---
 
@@ -134,3 +134,5 @@ VITE_WEB3FORMS_ACCESS_KEY=your_web3forms_access_key_here
 2. **Backend Environment:** Set `NODE_ENV=production`, a strong 64-character `JWT_SECRET`, production `CLIENT_URL` for CORS, and valid SMTP credentials.
 3. **Frontend Build:** Set `VITE_API_URL` to your production API URL and run `npm run build` in `client/` to generate `dist/`.
 4. **HTTPS:** Ensure HTTPS is enabled on both frontend and backend origins.
+
+5. **Recovery Test Script:** Never run `server/scripts/testAuthRecovery.js` against production. It is database-mutating and requires `RUN_AUTH_RECOVERY_TEST=true`, `TEST_RECOVERY_OLD_PASSWORD`, and `TEST_RECOVERY_NEW_PASSWORD` in an explicit development/test environment.

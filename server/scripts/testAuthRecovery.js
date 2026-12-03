@@ -13,8 +13,24 @@ dotenv.config({ path: path.join(__dirname, '../.env') });
 
 const runTests = async () => {
   try {
+    if (process.env.NODE_ENV === 'production' || process.env.RUN_AUTH_RECOVERY_TEST !== 'true') {
+      throw new Error('Refusing to run recovery test. Set NODE_ENV!=production and RUN_AUTH_RECOVERY_TEST=true explicitly.');
+    }
+
+    const mongoUri = process.env.MONGODB_URI || process.env.MONGO_URI;
+    if (!mongoUri) throw new Error('MONGODB_URI or MONGO_URI must be configured.');
+
+    const oldPassword = process.env.TEST_RECOVERY_OLD_PASSWORD;
+    const newPassword = process.env.TEST_RECOVERY_NEW_PASSWORD;
+    if (!oldPassword || oldPassword.length < 12) {
+      throw new Error('TEST_RECOVERY_OLD_PASSWORD must be set with at least 12 characters.');
+    }
+    if (!newPassword || newPassword.length < 12) {
+      throw new Error('TEST_RECOVERY_NEW_PASSWORD must be set with at least 12 characters.');
+    }
+
     console.log('Connecting to database...');
-    await mongoose.connect(process.env.MONGO_URI);
+    await mongoose.connect(mongoUri);
     console.log('Connected to MongoDB.');
 
     // 1. Test Admin existence check
@@ -25,7 +41,7 @@ const runTests = async () => {
     const testEmail = 'test_student_recovery@hostelio.edu';
     let testUser = await User.findOne({ email: testEmail });
     if (!testUser) {
-      const { hash, salt } = hashPassword('OldPassword@123');
+      const { hash, salt } = hashPassword(oldPassword);
       testUser = await User.create({
         name: 'Test Recovery Student',
         email: testEmail,
@@ -57,7 +73,7 @@ const runTests = async () => {
     console.log('[PASS 3] Found user with active reset token.');
 
     // Reset password
-    const newPass = 'NewSecurePassword@456';
+    const newPass = newPassword;
     const { hash: newHash, salt: newSalt } = hashPassword(newPass);
     foundUser.passwordHash = newHash;
     foundUser.passwordSalt = newSalt;
@@ -68,7 +84,7 @@ const runTests = async () => {
     console.log('[PASS 4] Password reset executed. mustChangePassword set to false, reset token invalidated.');
 
     // Verify old password fails
-    const oldMatch = comparePassword('OldPassword@123', foundUser.passwordHash, foundUser.passwordSalt);
+    const oldMatch = comparePassword(oldPassword, foundUser.passwordHash, foundUser.passwordSalt);
     if (oldMatch) throw new Error('Old password still matches!');
     console.log('[PASS 5] Old password rejected correctly.');
 
