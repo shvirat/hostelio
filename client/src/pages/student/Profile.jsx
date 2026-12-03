@@ -14,6 +14,7 @@ import {
 import Card from '../../components/ui/Card.jsx';
 import Input from '../../components/ui/Input.jsx';
 import Button from '../../components/ui/Button.jsx';
+import PasswordInput from '../../components/ui/PasswordInput.jsx';
 import Badge from '../../components/ui/Badge.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { changePassword } from '../../services/api.js';
@@ -329,50 +330,41 @@ const StudentChangePasswordSection = () => {
       )}
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-        <div className="space-y-1.5">
-          <label className="block font-semibold text-slate-700">Current Password</label>
-          <div className="relative">
-            <Lock className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-            <input
-              type="password"
-              required
-              placeholder="••••••••"
-              value={pwdData.currentPassword}
-              onChange={(e) => setPwdData({ ...pwdData, currentPassword: e.target.value })}
-              className="w-full h-10 pl-9 pr-3 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-900 focus:bg-white focus:border-indigo-600 outline-hidden transition-all placeholder:text-slate-400"
-            />
-          </div>
-        </div>
+        <PasswordInput
+          label="Current Password"
+          labelClassName="block font-semibold text-slate-700"
+          inputSize="sm"
+          required
+          placeholder="••••••••"
+          value={pwdData.currentPassword}
+          onChange={(e) => setPwdData({ ...pwdData, currentPassword: e.target.value })}
+          icon={<Lock className="w-3.5 h-3.5 text-slate-400" />}
+          className="pl-9 bg-slate-50 focus:bg-white"
+        />
 
-        <div className="space-y-1.5">
-          <label className="block font-semibold text-slate-700">New Password</label>
-          <div className="relative">
-            <Lock className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-            <input
-              type="password"
-              required
-              placeholder="Min 6 chars"
-              value={pwdData.newPassword}
-              onChange={(e) => setPwdData({ ...pwdData, newPassword: e.target.value })}
-              className="w-full h-10 pl-9 pr-3 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-900 focus:bg-white focus:border-indigo-600 outline-hidden transition-all placeholder:text-slate-400"
-            />
-          </div>
-        </div>
+        <PasswordInput
+          label="New Password"
+          labelClassName="block font-semibold text-slate-700"
+          inputSize="sm"
+          required
+          placeholder="Min 6 chars"
+          value={pwdData.newPassword}
+          onChange={(e) => setPwdData({ ...pwdData, newPassword: e.target.value })}
+          icon={<Lock className="w-3.5 h-3.5 text-slate-400" />}
+          className="pl-9 bg-slate-50 focus:bg-white"
+        />
 
-        <div className="space-y-1.5">
-          <label className="block font-semibold text-slate-700">Confirm Password</label>
-          <div className="relative">
-            <Lock className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-            <input
-              type="password"
-              required
-              placeholder="Re-enter password"
-              value={pwdData.confirmPassword}
-              onChange={(e) => setPwdData({ ...pwdData, confirmPassword: e.target.value })}
-              className="w-full h-10 pl-9 pr-3 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-900 focus:bg-white focus:border-indigo-600 outline-hidden transition-all placeholder:text-slate-400"
-            />
-          </div>
-        </div>
+        <PasswordInput
+          label="Confirm Password"
+          labelClassName="block font-semibold text-slate-700"
+          inputSize="sm"
+          required
+          placeholder="Re-enter password"
+          value={pwdData.confirmPassword}
+          onChange={(e) => setPwdData({ ...pwdData, confirmPassword: e.target.value })}
+          icon={<Lock className="w-3.5 h-3.5 text-slate-400" />}
+          className="pl-9 bg-slate-50 focus:bg-white"
+        />
       </div>
 
       <div className="pt-2 flex justify-end">

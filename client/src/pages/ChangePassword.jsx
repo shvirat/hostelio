@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { Lock, KeyRound, CheckCircle2, AlertCircle, LogOut, ArrowLeft, Building2 } from 'lucide-react';
 import Button from '../components/ui/Button.jsx';
+import PasswordInput from '../components/ui/PasswordInput.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { changePassword } from '../services/api.js';
 
@@ -142,58 +143,39 @@ const ChangePassword = () => {
           <form onSubmit={handleSubmit} className="space-y-4">
             {/* Show Current Password field only for regular logged-in password changes */}
             {!isFirstTimeSetup && (
-              <div className="space-y-1.5">
-                <label className="block text-xs font-semibold text-slate-700">
-                  Current Password
-                </label>
-                <div className="relative">
-                  <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-                  <input
-                    type="password"
-                    name="currentPassword"
-                    required
-                    placeholder="Enter your current password"
-                    value={formData.currentPassword}
-                    onChange={handleChange}
-                    className="w-full h-11 pl-10 pr-4 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-900 focus:bg-white focus:border-indigo-600 outline-hidden transition-all placeholder:text-slate-400"
-                  />
-                </div>
-              </div>
+              <PasswordInput
+                label="Current Password"
+                name="currentPassword"
+                required
+                placeholder="Enter your current password"
+                value={formData.currentPassword}
+                onChange={handleChange}
+                icon={<Lock className="w-4 h-4 text-slate-400" />}
+                className="bg-slate-50 focus:bg-white"
+              />
             )}
 
-            <div className="space-y-1.5">
-              <label className="block text-xs font-semibold text-slate-700">
-                {isFirstTimeSetup ? 'New Password' : 'New Password'}
-              </label>
-              <div className="relative">
-                <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-                <input
-                  type="password"
-                  name="newPassword"
-                  required
-                  placeholder="Minimum 6 characters"
-                  value={formData.newPassword}
-                  onChange={handleChange}
-                  className="w-full h-11 pl-10 pr-4 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-900 focus:bg-white focus:border-indigo-600 outline-hidden transition-all placeholder:text-slate-400"
-                />
-              </div>
-            </div>
+            <PasswordInput
+              label="New Password"
+              name="newPassword"
+              required
+              placeholder="Minimum 6 characters"
+              value={formData.newPassword}
+              onChange={handleChange}
+              icon={<Lock className="w-4 h-4 text-slate-400" />}
+              className="bg-slate-50 focus:bg-white"
+            />
 
-            <div className="space-y-1.5">
-              <label className="block text-xs font-semibold text-slate-700">Confirm New Password</label>
-              <div className="relative">
-                <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-                <input
-                  type="password"
-                  name="confirmPassword"
-                  required
-                  placeholder="Re-enter new password"
-                  value={formData.confirmPassword}
-                  onChange={handleChange}
-                  className="w-full h-11 pl-10 pr-4 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-900 focus:bg-white focus:border-indigo-600 outline-hidden transition-all placeholder:text-slate-400"
-                />
-              </div>
-            </div>
+            <PasswordInput
+              label="Confirm New Password"
+              name="confirmPassword"
+              required
+              placeholder="Re-enter new password"
+              value={formData.confirmPassword}
+              onChange={handleChange}
+              icon={<Lock className="w-4 h-4 text-slate-400" />}
+              className="bg-slate-50 focus:bg-white"
+            />
 
             <Button
               type="submit"

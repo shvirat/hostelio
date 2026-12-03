@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import Card from '../components/ui/Card.jsx';
 import Input from '../components/ui/Input.jsx';
+import PasswordInput from '../components/ui/PasswordInput.jsx';
 import Button from '../components/ui/Button.jsx';
 import Badge from '../components/ui/Badge.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
@@ -308,9 +309,8 @@ const Register = () => {
               </div>
             </div>
 
-            <Input
+            <PasswordInput
               label="Password"
-              type="password"
               name="password"
               placeholder="••••••••"
               value={formData.password}
@@ -319,9 +319,8 @@ const Register = () => {
               required
             />
 
-            <Input
+            <PasswordInput
               label="Confirm Password"
-              type="password"
               name="confirmPassword"
               placeholder="••••••••"
               value={formData.confirmPassword}

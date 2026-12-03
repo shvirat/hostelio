@@ -8,6 +8,7 @@ import {
   Building2,
 } from 'lucide-react';
 import Button from '../components/ui/Button.jsx';
+import PasswordInput from '../components/ui/PasswordInput.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 
 const Login = () => {
@@ -123,18 +124,15 @@ const Login = () => {
                 Forgot password?
               </Link>
             </div>
-            <div className="relative">
-              <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-              <input
-                type="password"
-                name="password"
-                required
-                placeholder="••••••••"
-                value={formData.password}
-                onChange={handleChange}
-                className="w-full h-11 pl-10 pr-4 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-900 focus:bg-white focus:border-indigo-600 outline-hidden transition-all placeholder:text-slate-400"
-              />
-            </div>
+            <PasswordInput
+              name="password"
+              required
+              placeholder="••••••••"
+              value={formData.password}
+              onChange={handleChange}
+              icon={<Lock className="w-4 h-4 text-slate-400" />}
+              className="bg-slate-50 focus:bg-white"
+            />
           </div>
 
           <Button

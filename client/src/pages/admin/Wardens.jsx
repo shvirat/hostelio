@@ -22,6 +22,7 @@ import Card from '../../components/ui/Card.jsx';
 import Badge from '../../components/ui/Badge.jsx';
 import Button from '../../components/ui/Button.jsx';
 import Spinner from '../../components/ui/Spinner.jsx';
+import PasswordInput from '../../components/ui/PasswordInput.jsx';
 import {
   getAdminWardens,
   createAdminWarden,
@@ -587,13 +588,13 @@ const AdminWardens = () => {
                     </button>
                   )}
                 </div>
-                <input
-                  type="text"
+                <PasswordInput
                   required={!editingWarden}
+                  inputSize="sm"
                   placeholder="••••••••"
                   value={formData.password}
                   onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-                  className="w-full h-10 px-3 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono font-medium text-slate-900 focus:bg-white focus:border-indigo-600 outline-hidden"
+                  className="bg-slate-50 focus:bg-white font-mono"
                 />
               </div>
 
