@@ -40,6 +40,16 @@ if (process.env.NODE_ENV === 'development') {
   app.use(morgan('dev'));
 }
 
+// Server status
+app.get('/', (req, res) => {
+  res.status(200).json({
+    success: true,
+    message: 'Hostelio API Server is running...',
+    environment: process.env.NODE_ENV || 'development',
+    healthCheck: '/api/health'
+  });
+});
+
 // API routes
 app.use('/api', routes);
 
@@ -53,7 +63,7 @@ const startServer = async () => {
     await connectDB();
 
     app.listen(PORT, () => {
-      console.log(`\n🚀 Hostelio Server running on port ${PORT}`);
+      console.log(`\nHostelio Server running on port ${PORT}`);
       console.log(`   Environment: ${process.env.NODE_ENV}`);
       console.log(`   Health check: http://localhost:${PORT}/api/health\n`);
     });
