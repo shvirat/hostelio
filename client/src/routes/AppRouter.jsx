@@ -1,6 +1,7 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider } from '../context/AuthContext.jsx';
 import ProtectedRoute from '../components/auth/ProtectedRoute.jsx';
+import PageMetadata from '../components/seo/PageMetadata.jsx';
 
 // Layouts
 import AuthLayout from '../layouts/AuthLayout.jsx';
@@ -49,6 +50,7 @@ const AppRouter = () => {
   return (
     <AuthProvider>
       <BrowserRouter>
+        <PageMetadata />
         <Routes>
           {/* Public Pages */}
           <Route path="/" element={<Landing />} />

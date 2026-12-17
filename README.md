@@ -132,7 +132,7 @@ VITE_WEB3FORMS_ACCESS_KEY=your_web3forms_access_key_here
 
 1. **MongoDB Atlas:** Whitelist your production server IP and use a dedicated database user.
 2. **Backend Environment:** Set `NODE_ENV=production`, a strong 64-character `JWT_SECRET`, production `CLIENT_URL` for CORS, and valid SMTP credentials.
-3. **Frontend Build:** Set `VITE_API_URL` to your production API URL and run `npm run build` in `client/` to generate `dist/`.
+3. **Frontend Build:** Set `VITE_API_URL` to your production API URL and `VITE_SITE_URL` to the frontend's public origin (for example, `https://hostelio.example`). Run `npm run build` in `client/` to generate `dist/`; the build creates `robots.txt` and, when `VITE_SITE_URL` is set, a sitemap containing the public pages.
 4. **HTTPS:** Ensure HTTPS is enabled on both frontend and backend origins.
 
 5. **Recovery Test Script:** Never run `server/scripts/testAuthRecovery.js` against production. It is database-mutating and requires `RUN_AUTH_RECOVERY_TEST=true`, `TEST_RECOVERY_OLD_PASSWORD`, and `TEST_RECOVERY_NEW_PASSWORD` in an explicit development/test environment.
